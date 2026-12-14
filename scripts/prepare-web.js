@@ -1,0 +1,36 @@
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const OUT = path.join(ROOT, 'www');
+
+// Sadece uygulamanin calismasi icin gereken web dosyalarini www/ klasorune kopyalar.
+const WEB_FILES = [
+  'index.html',
+  'style.css',
+  'i18n.js',
+  'shopping-smart.js',
+  'budget.js',
+  'app.js',
+];
+
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
+for (const file of WEB_FILES) {
+  const src = path.join(ROOT, file);
+  const dest = path.join(OUT, file);
+  if (!fs.existsSync(src)) {
+    throw new Error(`Eksik dosya: ${file}`);
+  }
+  fs.copyFileSync(src, dest);
+}
+
+// Favicon / uygulama simgesi varsa www/assets altina da kopyala
+const iconSrc = path.join(ROOT, 'assets', 'icon-only.png');
+if (fs.existsSync(iconSrc)) {
+  fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
+  fs.copyFileSync(iconSrc, path.join(OUT, 'assets', 'icon-only.png'));
+}
+
+console.log(`www/ hazirlandi (${WEB_FILES.length} dosya + simge kopyalandi).`);

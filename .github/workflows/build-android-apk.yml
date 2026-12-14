@@ -1,0 +1,62 @@
+name: Android APK Olustur
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Proje dosyalarini al
+        uses: actions/checkout@v4
+
+      - name: Node.js 20 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Java 17 kur (Android derleyici icin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Paketleri yukle
+        run: npm install
+
+      - name: Web dosyalarini hazirla
+        run: npm run prepare:web
+
+      - name: Android projesini olustur ve esitle
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Uygulama ikonu ve acilis ekranini yerlestir
+        run: |
+          npx capacitor-assets generate --android \
+            --iconBackgroundColor '#fffdf8' \
+            --iconBackgroundColorDark '#161925' \
+            --splashBackgroundColor '#fffdf8' \
+            --splashBackgroundColorDark '#161925'
+
+      - name: Android APK dosyasini derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: APK dosyasini hazirla
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk listele-beni.apk
+
+      - name: APK dosyasini indirilebilir olarak yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: listele-beni-android-apk
+          path: listele-beni.apk
+          retention-days: 30

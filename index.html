@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- Apple / iPhone tam ekran uyumluluk etiketleri -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#fffdf8" />
+  <link rel="icon" type="image/png" href="assets/icon-only.png" />
+  <link rel="apple-touch-icon" href="assets/icon-only.png" />
+  <title>Listele Beni — Not, Liste ve Bütçe</title>
+
+  <!-- Türkçe, Latin ve Japonca karakterlerle uyumlu yazı tipi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="day">
+  <!-- Uygulamanın ana mobil çerçevesi -->
+  <div class="app-shell" id="app-shell" data-active-tab="todo" data-theme="day">
+    <!-- Mevsimsel / özel temalar için tıklamayı engellemeyen dekoratif efekt katmanı -->
+    <div class="theme-fx" aria-hidden="true"></div>
+
+    <!-- Yukarıdan yumuşakça kayan, ✕ ile kapatılan yüzen bilgi kartı -->
+    <div id="vault-tip-banner" class="vault-tip-banner" hidden role="status" aria-live="polite">
+      <div class="vault-tip-body">
+        <p id="vault-tip-text" class="vault-tip-text"></p>
+        <button type="button" id="vault-tip-dont-show" class="vault-tip-mute-btn" data-i18n="budget.vaultTipDontShow">
+          Bir daha gösterme
+        </button>
+      </div>
+      <button type="button" id="vault-tip-close" class="vault-tip-close" aria-label="Close">✕</button>
+    </div>
+
+    <!-- ==================== ÜST BAŞLIK (HEADER) ==================== -->
+    <header class="app-header">
+      <div class="brand-row">
+        <div class="brand-logo" id="header-avatar-btn" title="Profil">
+          <span id="header-avatar">📒</span>
+        </div>
+        <div class="brand-text">
+          <h1 class="app-title" id="app-brand-title">Listele Beni</h1>
+          <p class="app-subtitle" id="header-subtitle">...</p>
+        </div>
+        <!-- Hızlı tema/profil kısayol rozeti -->
+        <button type="button" class="header-lang-chip" id="quick-lang-btn" title="Dil / Language">
+          TR
+        </button>
+      </div>
+
+      <!-- Hızlı arama kutusu (yalnızca liste/not sekmelerinde görünür) -->
+      <div class="search-box" id="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="..."
+          autocomplete="off"
+          aria-label="Search"
+        />
+      </div>
+    </header>
+
+    <!-- ==================== ORTA İÇERİK ALANI (SAĞA-SOLA KAYDIRILABİLİR) ==================== -->
+    <main class="app-content" id="app-content">
+      <!-- 1. SEKME: YAPILACAKLAR + MİNİ CEP TAKVİMİ -->
+      <section id="panel-todo" class="tab-panel is-active" data-panel="todo">
+        <!-- Sade 2'li geçiş: Liste | Takvim -->
+        <div class="segmented-row todo-mode-switch">
+          <button type="button" class="seg-btn is-active" data-todo-mode="list" data-i18n="todo.modeList">✓ Liste</button>
+          <button type="button" class="seg-btn" data-todo-mode="calendar" data-i18n="todo.modeCalendar">📅 Takvim</button>
+        </div>
+
+        <!-- GÖRÜNÜM A: GENEL LİSTE -->
+        <div id="todo-list-view">
+          <!-- Bugün takvimde kayıt varsa görünen küçük hatırlatıcı -->
+          <button type="button" id="todo-today-banner" class="today-banner" hidden></button>
+
+          <form id="todo-form" class="composer-card composer-todo">
+            <input
+              type="text"
+              id="todo-input"
+              class="text-input"
+              data-i18n-placeholder="todo.placeholder"
+              maxlength="140"
+              autocomplete="off"
+              required
+            />
+            <button type="submit" class="btn-primary btn-todo" data-i18n="todo.addBtn">Ekle</button>
+          </form>
+
+          <div class="toolbar-row">
+            <div class="filter-pills" role="group">
+              <button type="button" class="pill is-active" data-todo-filter="all" data-i18n="todo.filterAll">Tümü</button>
+              <button type="button" class="pill" data-todo-filter="active" data-i18n="todo.filterActive">Yapılacak</button>
+              <button type="button" class="pill" data-todo-filter="done" data-i18n="todo.filterDone">Bitti</button>
+            </div>
+            <button type="button" id="todo-clear-done" class="btn-text" data-i18n="todo.clearDone" hidden>
+              Bitenleri temizle
+            </button>
+          </div>
+
+          <ul id="todo-list" class="item-list"></ul>
+
+          <div id="todo-empty" class="empty-state" hidden>
+            <div class="empty-badge badge-lilac">✓</div>
+            <p class="empty-title" data-i18n="todo.emptyTitle">Yapılacak görev yok</p>
+            <p class="empty-desc" data-i18n="todo.emptyDesc"></p>
+          </div>
+        </div>
+
+        <!-- GÖRÜNÜM B: MİNİ CEP TAKVİMİ -->
+        <div id="todo-calendar-view" hidden>
+          <div class="mini-cal-card">
+            <div class="mini-cal-header">
+              <button type="button" id="cal-prev-btn" class="cal-nav-btn" aria-label="Previous">◀</button>
+              <strong id="cal-month-label" class="cal-month-label">Aralık 2026</strong>
+              <button type="button" id="cal-next-btn" class="cal-nav-btn" aria-label="Next">▶</button>
+            </div>
+            <div id="cal-weekdays" class="cal-weekdays"></div>
+            <div id="cal-days-grid" class="cal-days-grid"></div>
+          </div>
+
+          <div class="cal-day-panel">
+            <h3 id="cal-selected-date-label" class="cal-day-title">12 Aralık</h3>
+            <form id="cal-day-form" class="composer-card composer-todo">
+              <input
+                type="text"
+                id="cal-day-input"
+                class="text-input"
+                maxlength="140"
+                autocomplete="off"
+                required
+              />
+              <button type="submit" class="btn-primary btn-todo" data-i18n="todo.addBtn">Ekle</button>
+            </form>
+            <ul id="cal-day-list" class="item-list"></ul>
+            <p id="cal-day-empty" class="budget-empty-note" data-i18n="todo.dayEmpty" hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. SEKME: ALIŞVERİŞ -->
+      <section id="panel-shopping" class="tab-panel" data-panel="shopping" hidden>
+        <!-- Aktif alışveriş listesi başlığı ve akıllı sıralama kontrolleri -->
+        <div class="shopping-list-header">
+          <div class="active-list-title-wrap">
+            <span id="active-list-icon" class="active-list-icon">🛒</span>
+            <h2 id="active-list-name" class="active-list-name">Market</h2>
+            <button type="button" id="edit-active-list-btn" class="mini-icon-btn" title="Edit list">✎</button>
+          </div>
+          <button type="button" id="shopping-show-lists-btn" class="mini-chip-btn" hidden></button>
+        </div>
+
+        <form id="shopping-form" class="composer-card composer-shopping">
+          <div class="shopping-inputs">
+            <input
+              type="text"
+              id="shopping-name"
+              class="text-input"
+              data-i18n-placeholder="shopping.namePlaceholder"
+              maxlength="80"
+              autocomplete="off"
+              required
+            />
+            <input
+              type="text"
+              id="shopping-qty"
+              class="text-input qty-input"
+              data-i18n-placeholder="shopping.qtyPlaceholder"
+              maxlength="24"
+              autocomplete="off"
+            />
+          </div>
+          <button type="submit" class="btn-primary btn-shopping" data-i18n="shopping.addBtn">
+            Listeye Ekle
+          </button>
+        </form>
+
+        <!-- Akıllı reyon sıralama çubuğu (yalnızca market/reyon modundaki listelerde görünür) -->
+        <div class="shopping-sort-bar" id="shopping-sort-bar">
+          <button type="button" id="shopping-arrange-btn" class="sort-pill-btn"></button>
+          <button type="button" id="shopping-auto-sort-btn" class="auto-sort-chip"></button>
+        </div>
+
+        <div id="shopping-progress-wrap" class="progress-card" hidden>
+          <div class="progress-meta">
+            <span id="shopping-progress-text">0 / 0</span>
+            <div class="progress-actions">
+              <button type="button" id="shopping-clear-bought" class="btn-text" data-i18n="shopping.clearBought" hidden>
+                Alınanları temizle
+              </button>
+              <button type="button" id="shopping-clear-all" class="btn-text" data-i18n="shopping.clearAllList">
+                Listeyi sıfırla
+              </button>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="shopping-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Düz liste veya reyonlara göre gruplanmış görünüm buraya çizilir -->
+        <div id="shopping-list-container" class="shopping-list-container"></div>
+
+        <div id="shopping-empty" class="empty-state" hidden>
+          <div class="empty-badge badge-mint" id="shopping-empty-icon">🛒</div>
+          <p class="empty-title" data-i18n="shopping.emptyTitle"></p>
+          <p class="empty-desc" data-i18n="shopping.emptyDesc"></p>
+        </div>
+      </section>
+
+      <!-- 3. SEKME: SERBEST NOTLAR -->
+      <section id="panel-notes" class="tab-panel" data-panel="notes" hidden>
+        <div class="notes-top-bar">
+          <!-- 4 pastel renge göre tek tıkla filtre -->
+          <div class="note-color-filters" id="note-color-filters">
+            <button type="button" class="color-filter-all is-active" data-note-filter="all" data-i18n="notes.filterAllColors">Tümü</button>
+            <button type="button" class="color-filter-dot dot-yellow" data-note-filter="yellow" aria-label="Yellow"></button>
+            <button type="button" class="color-filter-dot dot-lilac" data-note-filter="lilac" aria-label="Lilac"></button>
+            <button type="button" class="color-filter-dot dot-mint" data-note-filter="mint" aria-label="Mint"></button>
+            <button type="button" class="color-filter-dot dot-peach" data-note-filter="peach" aria-label="Peach"></button>
+          </div>
+          <button type="button" id="open-note-modal" class="btn-primary btn-notes" data-i18n="notes.newBtn">
+            + Yeni Not
+          </button>
+        </div>
+
+        <div id="notes-grid" class="notes-grid"></div>
+
+        <div id="notes-empty" class="empty-state" hidden>
+          <div class="empty-badge badge-yellow">✎</div>
+          <p class="empty-title" data-i18n="notes.emptyTitle"></p>
+          <p class="empty-desc" data-i18n="notes.emptyDesc"></p>
+        </div>
+      </section>
+
+      <!-- 4. SEKME: BÜTÇE, TAKSİT VE BİRİKİM -->
+      <section id="panel-budget" class="tab-panel" data-panel="budget" hidden>
+        <!-- SEVİYE 1: BİRİKİM KUMBARASI + YILLARA GÖRE AYLAR -->
+        <div id="budget-months-view">
+          <!-- Birikim & Yatırım Kumbarası -->
+          <div class="vault-card">
+            <div class="vault-header">
+              <h2 class="vault-title">🏦 <span data-i18n="budget.vaultTitle">Birikim & Yatırım</span></h2>
+              <button type="button" id="open-vault-modal" class="mini-chip-btn" data-i18n="budget.vaultAddBtn">+ Ekle</button>
+            </div>
+            <div id="vault-grid" class="vault-grid"></div>
+            <p id="vault-empty" class="vault-empty" data-i18n="budget.vaultEmpty" hidden></p>
+          </div>
+
+          <!-- Yıllara Göre Aylar -->
+          <div class="years-header-row">
+            <h2 class="section-heading" data-i18n="budget.yearsTitle">Aylarım</h2>
+            <button type="button" id="open-month-modal" class="btn-primary btn-budget-sm" data-i18n="budget.addMonthBtn">+ Ay Ekle</button>
+          </div>
+          <div id="budget-years-list" class="years-list"></div>
+        </div>
+
+        <!-- SEVİYE 2: SEÇİLİ AYIN İÇİ -->
+        <div id="budget-detail-view" hidden>
+          <div class="detail-top-row">
+            <button type="button" id="budget-back-btn" class="back-pill-btn" data-i18n="budget.backToMonths">← Aylar</button>
+            <h2 id="budget-detail-title" class="detail-month-title">Aralık 2026</h2>
+          </div>
+
+          <!-- Üst Özet Kartı -->
+          <div class="budget-summary-card">
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <span class="kpi-label" data-i18n="budget.income">Gelir</span>
+                <strong id="summary-income-val" class="kpi-val is-positive">0 ₺</strong>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-label" data-i18n="budget.expense">Gider</span>
+                <strong id="summary-expense-val" class="kpi-val">0 ₺</strong>
+              </div>
+              <div class="kpi-box">
+                <span id="summary-balance-label" class="kpi-label" data-i18n="budget.balance">Kalan</span>
+                <strong id="summary-balance-val" class="kpi-val">0 ₺</strong>
+              </div>
+            </div>
+
+            <!-- Aylık Bütçe Limiti (Sınırsız Bordo -> Siyah Uyarı Skalası) -->
+            <div class="limit-section">
+              <div class="limit-row">
+                <span class="limit-label" data-i18n="budget.limitLabel">Aylık Bütçe Limiti</span>
+                <button type="button" id="budget-limit-btn" class="limit-edit-btn">+ Limit belirle</button>
+              </div>
+              <div id="budget-limit-bar-wrap" hidden>
+                <div class="budget-bar-track">
+                  <div id="budget-limit-fill" class="budget-bar-fill level-safe"></div>
+                </div>
+                <div id="budget-limit-pct" class="limit-pct"></div>
+              </div>
+            </div>
+
+            <!-- Nakit vs. Kredi Kartı (Çift Sayımsız) -->
+            <div class="wallet-grid">
+              <div class="wallet-box">
+                <span class="wallet-label">💵 <span data-i18n="budget.cashInHand">Eldeki Nakit</span></span>
+                <strong id="cash-in-hand-val" class="wallet-val">0 ₺</strong>
+              </div>
+              <div class="wallet-box">
+                <span class="wallet-label">💳 <span data-i18n="budget.cardDue">Ödenecek Kart</span></span>
+                <div class="wallet-card-row">
+                  <strong id="card-due-val" class="wallet-val">0 ₺</strong>
+                  <button type="button" id="pay-card-btn" class="pay-card-btn" data-i18n="budget.payCardBtn" hidden>Kartı Öde</button>
+                  <button type="button" id="reset-card-paid-btn" class="btn-text mini-reset-btn" data-i18n="budget.resetCardPaidBtn" hidden>Sıfırla</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Artan Para Aksiyonu (Sadece eldeki nakit pozitifken görünür) -->
+            <div id="surplus-actions-bar" class="surplus-bar is-single" hidden>
+              <button type="button" id="carry-over-btn" class="surplus-btn" data-i18n="budget.carryOverBtn">↪ Sonraki Aya Devret</button>
+            </div>
+          </div>
+
+          <!-- 3 Saniyelik Hızlı İşlem Girişi -->
+          <form id="budget-tx-form" class="budget-composer">
+            <div class="segmented-row">
+              <button type="button" class="seg-btn is-active" data-tx-type="expense" data-i18n="budget.typeExpense">Gider</button>
+              <button type="button" class="seg-btn" data-tx-type="income" data-i18n="budget.typeIncome">Gelir</button>
+            </div>
+
+            <div class="tx-inputs-row">
+              <input
+                type="number"
+                step="any"
+                min="0"
+                inputmode="decimal"
+                id="tx-amount-input"
+                class="text-input tx-amount-field"
+                placeholder="Tutar"
+                required
+              />
+              <input
+                type="text"
+                id="tx-note-input"
+                class="text-input"
+                list="budget-note-suggestions"
+                data-i18n-placeholder="budget.notePlaceholder"
+                maxlength="60"
+                autocomplete="off"
+              />
+              <datalist id="budget-note-suggestions"></datalist>
+            </div>
+
+            <!-- İşlem tarihi (varsayılan bu ayın günü; geçmiş gün de seçilebilir) -->
+            <input type="date" id="tx-date-input" class="text-input tx-date-field" />
+
+            <!-- Yatay kaydırılabilir kategori seçici (+ Yeni eklenebilir) -->
+            <div id="tx-category-row" class="cat-scroll-row"></div>
+
+            <!-- Sadece Gider seçiliyken görünen ödeme, taksit ve sabit gider alanı -->
+            <div id="tx-expense-only" class="tx-expense-only">
+              <div class="pay-method-row">
+                <button type="button" class="pay-pill is-active" data-pay-method="cash" data-i18n="budget.payCash">💵 Nakit</button>
+                <button type="button" class="pay-pill" data-pay-method="card" data-i18n="budget.payCard">💳 Kredi Kartı</button>
+              </div>
+
+              <!-- Sadece Kredi Kartı seçiliyken açılan taksit satırı -->
+              <div id="tx-installment-wrap" class="installment-wrap" hidden>
+                <div id="tx-installment-row" class="inst-row"></div>
+                <p id="tx-installment-preview" class="inst-preview" hidden></p>
+              </div>
+
+              <!-- Sadece Birikim kategorisi seçiliyken açılan isteğe bağlı kumbara bağlantısı -->
+              <div id="tx-vault-link-wrap" class="tx-vault-link-wrap" hidden>
+                <span class="tx-vault-link-label" data-i18n="budget.alsoAddToVault">🏦 Kumbaraya da ekle (isteğe bağlı)</span>
+                <div class="tx-vault-link-row">
+                  <select id="tx-vault-select" class="text-input"></select>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    inputmode="decimal"
+                    id="tx-vault-amount-input"
+                    class="text-input tx-vault-amt"
+                    placeholder="0"
+                    hidden
+                  />
+                </div>
+              </div>
+
+              <label class="recurring-check-row" for="tx-recurring-check">
+                <input type="checkbox" id="tx-recurring-check" />
+                <span data-i18n="budget.recurringLabel">🔁 Her ay sabit gider</span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn-primary btn-budget-full" data-i18n="budget.addTxBtn">Ekle</button>
+          </form>
+
+          <!-- Önceki ayın sabit giderlerini kopyala (varsa görünür) -->
+          <button type="button" id="copy-recurring-btn" class="copy-recurring-btn" hidden></button>
+
+          <!-- Alt Görünüm Sekmeleri (Gider Grafiği / Gelir Grafiği / İşlemler) -->
+          <div class="budget-view-tabs">
+            <button type="button" class="view-tab-btn is-active" data-budget-view="expenseChart" data-i18n="budget.viewExpenseChart">📊 Giderler</button>
+            <button type="button" class="view-tab-btn" data-budget-view="incomeChart" data-i18n="budget.viewIncomeChart">📈 Gelirler</button>
+            <button type="button" class="view-tab-btn" data-budget-view="list" data-i18n="budget.viewList">📝 İşlemler</button>
+          </div>
+
+          <div id="budget-chart-wrap" class="chart-card"></div>
+
+          <div id="budget-tx-list-wrap" hidden>
+            <div class="tx-filter-row">
+              <button type="button" class="pill is-active" data-tx-filter="all" data-i18n="budget.filterAll">Tümü</button>
+              <button type="button" class="pill" data-tx-filter="income" data-i18n="budget.filterIncome">Gelir</button>
+              <button type="button" class="pill" data-tx-filter="expense" data-i18n="budget.filterExpense">Gider</button>
+              <button type="button" class="pill" data-tx-filter="cash" data-i18n="budget.filterCash">Nakit</button>
+              <button type="button" class="pill" data-tx-filter="card" data-i18n="budget.filterCard">Kart</button>
+            </div>
+            <ul id="budget-tx-list" class="tx-list"></ul>
+            <p id="budget-tx-empty" class="budget-empty-note" data-i18n="budget.emptyTxList" hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. SEKME: PROFİL VE AYARLAR -->
+      <section id="panel-profile" class="tab-panel" data-panel="profile" hidden>
+        <div class="settings-stack">
+          <!-- Profil Kartı -->
+          <div class="settings-card">
+            <h2 class="settings-title" data-i18n="profile.cardTitle">Profilin</h2>
+
+            <label class="field-label" for="profile-name-input" data-i18n="profile.nameLabel"></label>
+            <input
+              type="text"
+              id="profile-name-input"
+              class="text-input settings-input"
+              data-i18n-placeholder="profile.namePlaceholder"
+              maxlength="30"
+              autocomplete="off"
+            />
+
+            <p class="field-label" data-i18n="profile.avatarLabel"></p>
+            <div class="avatar-grid" id="avatar-grid">
+              <!-- JavaScript ile avatar butonları doldurulur -->
+            </div>
+          </div>
+
+          <!-- Dil & Para Birimi -->
+          <div class="settings-card">
+            <h2 class="settings-title" data-i18n="profile.langSectionTitle">Dil & Para Birimi</h2>
+
+            <p class="field-label" data-i18n="profile.languageLabel"></p>
+            <div class="chip-grid" id="language-grid">
+              <!-- 6 Dil (TR, EN, DE, FR, ES, JA) -->
+            </div>
+
+            <p class="field-label" data-i18n="profile.currencyLabel"></p>
+            <div class="chip-row" id="currency-row">
+              <!-- Para birimleri (₺, $, €, ¥, £) -->
+            </div>
+          </div>
+
+          <!-- Tema Galerisi -->
+          <div class="settings-card">
+            <div class="settings-title-row">
+              <h2 class="settings-title" data-i18n="profile.themeSectionTitle">Tema Galerisi</h2>
+            </div>
+            <p class="settings-hint" data-i18n="profile.themeSectionHint"></p>
+            <div class="theme-grid" id="theme-grid">
+              <!-- 6 Modüler Tema Kartı -->
+            </div>
+          </div>
+
+          <!-- Yazı Boyutu (Yaşlı ve gözlüklü kullanıcılar için okuma rahatlığı) -->
+          <div class="settings-card">
+            <h2 class="settings-title" data-i18n="profile.fontSizeTitle">Yazı Boyutu</h2>
+            <p class="settings-hint" data-i18n="profile.fontSizeHint"></p>
+            <div class="chip-grid" id="font-size-grid"></div>
+          </div>
+
+          <!-- Alt Menü Kişiselleştirme -->
+          <div class="settings-card">
+            <div class="settings-title-row">
+              <h2 class="settings-title" data-i18n="profile.menuSectionTitle">Alt Menü Sıralaması</h2>
+              <button type="button" id="reset-tab-order" class="btn-text" data-i18n="profile.resetOrderBtn">
+                Sırayı sıfırla
+              </button>
+            </div>
+            <p class="settings-hint" data-i18n="profile.menuSectionHint"></p>
+
+            <!-- Akıllı Sıralama Anahtarı -->
+            <label class="toggle-row" for="auto-sort-toggle">
+              <div class="toggle-text">
+                <strong data-i18n="profile.autoSortLabel"></strong>
+                <span data-i18n="profile.autoSortDesc"></span>
+              </div>
+              <input type="checkbox" id="auto-sort-toggle" class="toggle-input" />
+              <span class="toggle-slider" aria-hidden="true"></span>
+            </label>
+
+            <!-- Manuel Sıra Listesi -->
+            <ul class="order-list" id="tab-order-list">
+              <!-- JavaScript ile yukarı/aşağı sıralanabilir liste -->
+            </ul>
+
+            <p class="swipe-tip" data-i18n="profile.swipeTip"></p>
+          </div>
+
+          <!-- Veri Yedekleme (Yalnızca kullanıcının cihazında, sunucu yok!) -->
+          <div class="settings-card">
+            <h2 class="settings-title" data-i18n="backup.sectionTitle">Veri Yedekleme</h2>
+            <p class="settings-hint" data-i18n="backup.sectionHint"></p>
+            <div class="backup-btn-row">
+              <button type="button" id="export-backup-btn" class="backup-btn" data-i18n="backup.exportBtn">
+                📥 Yedeği İndir
+              </button>
+              <button type="button" id="import-backup-btn" class="backup-btn" data-i18n="backup.importBtn">
+                📤 Yedekten Geri Yükle
+              </button>
+              <input type="file" id="import-backup-file" accept=".json,application/json" hidden />
+            </div>
+            <button type="button" id="reset-all-data-btn" class="btn-danger reset-all-btn" data-i18n="backup.resetAllBtn">
+              🗑️ Tüm Verileri Sıfırla
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== ALT MENÜ (YATAY KAYDIRILABİLİR VE SIRALANABİLİR) ==================== -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Main navigation">
+      <!-- JavaScript kullanıcının seçtiği sıraya göre sekmeleri buraya çizer -->
+    </nav>
+  </div>
+
+  <!-- ==================== NOT EKLEME / DÜZENLEME PENCERESİ ==================== -->
+  <div id="note-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
+    <div class="modal-card" id="note-modal-card" data-color="yellow">
+      <div class="modal-header">
+        <h2 id="note-modal-title">Yeni Not</h2>
+        <button type="button" id="close-note-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <form id="note-form" class="note-form">
+        <div class="note-tools-row">
+          <div class="color-picker" role="radiogroup">
+            <button type="button" class="color-dot dot-yellow is-selected" data-note-color="yellow" aria-label="Yellow"></button>
+            <button type="button" class="color-dot dot-lilac" data-note-color="lilac" aria-label="Lilac"></button>
+            <button type="button" class="color-dot dot-mint" data-note-color="mint" aria-label="Mint"></button>
+            <button type="button" class="color-dot dot-peach" data-note-color="peach" aria-label="Peach"></button>
+          </div>
+          <div class="note-mini-actions">
+            <button type="button" id="pin-note-btn" class="note-tool-chip">📌 <span data-i18n="notes.pinBtn">Sabitle</span></button>
+            <button type="button" id="copy-note-btn" class="note-tool-chip">📋 <span data-i18n="notes.copyBtn">Kopyala</span></button>
+          </div>
+        </div>
+
+        <input
+          type="text"
+          id="note-title-input"
+          class="note-title-input"
+          data-i18n-placeholder="notes.titlePlaceholder"
+          maxlength="80"
+          autocomplete="off"
+        />
+
+        <textarea
+          id="note-body-input"
+          class="note-body-input"
+          rows="7"
+          data-i18n-placeholder="notes.bodyPlaceholder"
+        ></textarea>
+
+        <div class="modal-actions">
+          <button type="button" id="delete-note-btn" class="btn-danger" data-i18n="notes.deleteBtn" hidden>Notu Sil</button>
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-note-btn" class="btn-secondary" data-i18n="notes.cancelBtn">Vazgeç</button>
+            <button type="submit" class="btn-primary btn-notes" data-i18n="notes.saveBtn">Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ALIŞVERİŞ LİSTESİ EKLE / DÜZENLE PENCERESİ ==================== -->
+  <div id="list-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="list-modal-title">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 id="list-modal-title">Yeni Alışveriş Listesi</h2>
+        <button type="button" id="close-list-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <form id="list-form" class="note-form">
+        <input
+          type="text"
+          id="list-name-input"
+          class="note-title-input"
+          data-i18n-placeholder="shopping.listNamePlaceholder"
+          maxlength="28"
+          autocomplete="off"
+          required
+        />
+
+        <p class="field-label" data-i18n="shopping.listIconLabel"></p>
+        <div class="list-icon-grid" id="list-icon-grid">
+          <!-- JavaScript ikonları buraya ekler -->
+        </div>
+
+        <label class="checkbox-option" for="list-grocery-mode">
+          <input type="checkbox" id="list-grocery-mode" />
+          <span data-i18n="shopping.groceryModeLabel">Miktar (kg/adet) ve reyon sıralama kullan</span>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" id="delete-list-btn" class="btn-danger" data-i18n="shopping.deleteListBtn" hidden>
+            Listeyi Sil
+          </button>
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-list-btn" class="btn-secondary" data-i18n="notes.cancelBtn">Vazgeç</button>
+            <button type="submit" id="save-list-btn" class="btn-primary btn-shopping-inline" data-i18n="shopping.createListBtn">
+              Oluştur
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ÜRÜN REYON / KATEGORİ SEÇİCİ PENCERESİ ==================== -->
+  <div id="category-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="category-modal-title">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 id="category-modal-title">Reyon Seç</h2>
+        <button type="button" id="close-category-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="category-picker-grid" id="category-picker-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== AY EKLEME PENCERESİ ==================== -->
+  <div id="month-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 data-i18n="budget.addMonthTitle">Yeni Ay Ekle</h2>
+        <button type="button" id="close-month-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="month-form" class="note-form">
+        <!-- Safari, Firefox, Chrome ve Edge'in tamamında aynı çalışan Ay + Yıl seçici -->
+        <div class="month-select-row">
+          <select id="month-select-month" class="note-title-input" aria-label="Month"></select>
+          <select id="month-select-year" class="note-title-input" aria-label="Year"></select>
+        </div>
+        <div class="modal-actions">
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-month-modal" class="btn-secondary" data-i18n="notes.cancelBtn">Vazgeç</button>
+            <button type="submit" class="btn-primary btn-budget-inline" data-i18n="budget.addTxBtn">Ekle</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== BİRİKİM KUMBARASI PENCERESİ ==================== -->
+  <div id="vault-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 id="vault-modal-title">Yeni Birikim Ekle</h2>
+        <button type="button" id="close-vault-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="vault-form" class="note-form">
+        <input
+          type="text"
+          id="vault-label-input"
+          class="note-title-input"
+          data-i18n-placeholder="budget.vaultLabelPlaceholder"
+          maxlength="28"
+          required
+        />
+
+        <!-- Mevcut bakiye bandı (yalnızca mevcut kumbarayı güncellerken görünür) -->
+        <div id="vault-balance-bar" class="vault-balance-bar" hidden>
+          <div>
+            <span class="vault-balance-label" data-i18n="budget.vaultCurrentLabel">Mevcut</span>
+            <strong id="vault-current-display" class="vault-balance-val">0 ₺</strong>
+          </div>
+          <button type="button" id="vault-zero-btn" class="btn-secondary vault-op-btn" data-i18n="budget.vaultQuickZero">0'la</button>
+        </div>
+
+        <!-- Tek tutar kutusu + dar birim kutusu + hızlı aksiyonlar -->
+        <div class="vault-money-block">
+          <div class="vault-money-row">
+            <input
+              type="number"
+              step="any"
+              min="0"
+              inputmode="decimal"
+              id="vault-amount-input"
+              class="note-title-input vault-amount-main"
+              data-i18n-placeholder="budget.vaultAmountPlaceholder"
+            />
+            <input
+              type="text"
+              id="vault-unit-input"
+              class="note-title-input vault-unit-compact"
+              data-i18n-placeholder="budget.vaultUnitPlaceholder"
+              maxlength="8"
+              required
+            />
+          </div>
+          <div class="vault-step-row" id="vault-step-row">
+            <button type="button" id="vault-add-btn" class="btn-secondary vault-op-btn is-add" data-i18n="budget.vaultQuickAdd">+ Ekle</button>
+            <button type="button" id="vault-sub-btn" class="btn-secondary vault-op-btn is-sub" data-i18n="budget.vaultQuickSub">− Düş</button>
+            <button type="button" id="vault-step-sub" class="btn-secondary vault-op-btn">−50</button>
+            <button type="button" id="vault-step-add" class="btn-secondary vault-op-btn">+50</button>
+          </div>
+        </div>
+
+        <!-- Tek tıkla birim seçici (₺, $, €, £, ¥, gr) -->
+        <p class="field-label" data-i18n="budget.vaultUnitLabel">Birim seç</p>
+        <div id="vault-unit-chips" class="unit-chip-row"></div>
+
+        <!-- Tek tıkla amaç ikonu seçici (Tatil, Sağlık, Acil, Ev, Altın...) -->
+        <p class="field-label" data-i18n="budget.vaultIconLabel">Simge seç</p>
+        <div id="vault-icon-grid" class="vault-icon-grid"></div>
+
+        <div class="modal-actions">
+          <button type="button" id="delete-vault-btn" class="btn-danger" data-i18n="common.deleteBtn" hidden>Sil</button>
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-vault-btn" class="btn-secondary" data-i18n="notes.cancelBtn">Vazgeç</button>
+            <button type="submit" class="btn-primary btn-budget-inline" data-i18n="notes.saveBtn">Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SABİT GİDERLERİ AKTARMA PENCERESİ ==================== -->
+  <div id="recurring-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 data-i18n="budget.recurringModalTitle">Önceki Ayın Sabit Giderleri</h2>
+        <button type="button" id="close-recurring-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="settings-hint recurring-hint" data-i18n="budget.recurringModalHint"></p>
+      <form id="recurring-form" class="note-form">
+        <div id="recurring-checklist" class="recurring-checklist"></div>
+        <div class="modal-actions">
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-recurring-btn" class="btn-secondary" data-i18n="common.cancelBtn">Vazgeç</button>
+            <button type="submit" class="btn-primary btn-budget-inline" data-i18n="budget.recurringApplyBtn">Seçilenleri Ekle</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== İŞLEM DÜZENLEME PENCERESİ ==================== -->
+  <div id="tx-edit-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 data-i18n="budget.editTxTitle">Kaydı Düzenle</h2>
+        <button type="button" id="close-tx-edit-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="tx-edit-form" class="note-form">
+        <div class="tx-inputs-row">
+          <input type="number" step="any" min="0" inputmode="decimal" id="edit-tx-amount" class="note-title-input" required />
+          <input type="date" id="edit-tx-date" class="note-title-input" />
+        </div>
+        <input type="text" id="edit-tx-note" class="note-title-input" list="budget-note-suggestions" maxlength="60" autocomplete="off" />
+        <select id="edit-tx-category" class="note-title-input"></select>
+        <div id="edit-tx-expense-fields" class="tx-expense-only">
+          <div class="pay-method-row">
+            <button type="button" class="pay-pill" data-edit-pay="cash" data-i18n="budget.payCash">💵 Nakit</button>
+            <button type="button" class="pay-pill" data-edit-pay="card" data-i18n="budget.payCard">💳 Kredi Kartı</button>
+          </div>
+          <label class="recurring-check-row" for="edit-tx-recurring">
+            <input type="checkbox" id="edit-tx-recurring" />
+            <span data-i18n="budget.recurringLabel">🔁 Her ay sabit gider</span>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="delete-tx-edit-btn" class="btn-danger" data-i18n="common.deleteBtn">Sil</button>
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-tx-edit-btn" class="btn-secondary" data-i18n="common.cancelBtn">Vazgeç</button>
+            <button type="submit" class="btn-primary btn-budget-inline" data-i18n="common.saveBtn">Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== BÜTÇE KATEGORİ EKLEME PENCERESİ ==================== -->
+  <div id="budget-cat-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 data-i18n="budget.catModalTitle">Kategori Ekle</h2>
+        <button type="button" id="close-budget-cat-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div id="cat-quick-section" class="cat-modal-section">
+        <p class="field-label" data-i18n="budget.catQuickSuggestions">Tek tıkla ekle</p>
+        <div id="cat-quick-grid" class="cat-quick-grid"></div>
+      </div>
+
+      <form id="budget-cat-form" class="note-form cat-modal-section">
+        <p class="field-label" data-i18n="budget.catCustomLabel">Veya kendi kategorini oluştur</p>
+        <div class="cat-custom-row">
+          <input
+            type="text"
+            id="cat-custom-name"
+            class="note-title-input"
+            data-i18n-placeholder="budget.catNamePlaceholder"
+            maxlength="24"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-primary btn-budget-inline" data-i18n="budget.addTxBtn">Ekle</button>
+        </div>
+        <div id="cat-icon-grid" class="vault-icon-grid"></div>
+      </form>
+
+      <div id="cat-added-section" class="cat-modal-section" hidden>
+        <p class="field-label" data-i18n="budget.catMyCustomLabel">Eklediklerin</p>
+        <div id="cat-added-list" class="cat-quick-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASTEL MİNİ DİALOG (HAM PROMPT/CONFIRM YERİNE) ==================== -->
+  <div id="dialog-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-neutral dialog-card">
+      <div class="modal-header">
+        <h2 id="dialog-title">...</h2>
+        <button type="button" id="dialog-close-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p id="dialog-message" class="dialog-message"></p>
+      <form id="dialog-form" class="note-form">
+        <input type="text" id="dialog-input" class="note-title-input" autocomplete="off" hidden />
+        <div class="modal-actions">
+          <div class="modal-actions-right">
+            <button type="button" id="dialog-cancel-btn" class="btn-secondary" data-i18n="common.cancelBtn">Vazgeç</button>
+            <button type="submit" id="dialog-ok-btn" class="btn-primary btn-todo" data-i18n="common.okBtn">Tamam</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Önce dil sözlüğü, akıllı reyon, bütçe modülü ve en son ana uygulama yüklenir -->
+  <script src="i18n.js"></script>
+  <script src="shopping-smart.js"></script>
+  <script src="budget.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

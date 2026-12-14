@@ -1,0 +1,10 @@
+{
+  "appId": "com.listelebeni.app",
+  "appName": "Listele Beni",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#fffdf8",
+    "allowMixedContent": false
+  }
+}
