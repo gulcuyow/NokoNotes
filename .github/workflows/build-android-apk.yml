@@ -40,10 +40,26 @@ jobs:
       - name: Uygulama ikonu ve acilis ekranini yerlestir
         run: |
           npx capacitor-assets generate --android \
-            --iconBackgroundColor '#fffdf8' \
+            --iconBackgroundColor '#eadcf8' \
             --iconBackgroundColorDark '#161925' \
             --splashBackgroundColor '#fffdf8' \
             --splashBackgroundColorDark '#161925'
+          rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/drawable/ic_launcher_foreground.xml
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          BG_REF="@color/ic_launcher_background"
+          if [ -f "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png" ] || [ -f "android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png" ]; then
+            BG_REF="@mipmap/ic_launcher_background"
+          fi
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="${BG_REF}"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          npx cap sync android
 
       - name: Android APK dosyasini derle
         working-directory: android

@@ -1,6 +1,6 @@
 {
   "name": "listele-beni",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Not, alışveriş listesi, mini takvim ve kişisel bütçe defteri",
   "private": true,
   "scripts": {

@@ -4,6 +4,7 @@
    Adım 2: Seçenek A Dönüşen Alt Çubuk, Özel Alışveriş Listeleri & Akıllı Reyon
    ========================================================================== */
 
+const APP_VERSION = "1.0.1";
 const STORAGE_KEY = "listele_beni_veriler_v1";
 const VARSAYILAN_SEKME_SIRASI = ["todo", "shopping", "notes", "budget"];
 const AVATARLAR = [
@@ -39,12 +40,11 @@ function dileGoreParaBirimi(lang) {
 }
 
 function varsayilanVerilerOlustur(lang = detectBrowserLanguage()) {
-  const ornek = STARTER_SAMPLES[lang] || STARTER_SAMPLES.tr;
   return {
-    todos: structuredClone(ornek.todos),
+    todos: [],
     shoppingLists: varsayilanAlisverisListeleri(),
-    shopping: structuredClone(ornek.shopping),
-    notes: structuredClone(ornek.notes),
+    shopping: [],
+    notes: [],
     budget: varsayilanButceVerisi(),
     settings: {
       language: lang,
@@ -222,6 +222,7 @@ const exportBackupBtn = document.getElementById("export-backup-btn");
 const importBackupBtn = document.getElementById("import-backup-btn");
 const importBackupFile = document.getElementById("import-backup-file");
 const resetAllDataBtn = document.getElementById("reset-all-data-btn");
+const appVersionFooter = document.getElementById("app-version-footer");
 
 // ==================== YARDIMCI FONKSİYONLAR ====================
 
@@ -458,6 +459,9 @@ function diliUygula() {
   const lang = aktifDil();
   document.documentElement.lang = lang;
   document.title = t(lang, "pageTitle", { brand: APP_BRAND_NAME });
+  if (appVersionFooter) {
+    appVersionFooter.textContent = `${APP_BRAND_NAME} · v${APP_VERSION}`;
+  }
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = t(lang, el.dataset.i18n);

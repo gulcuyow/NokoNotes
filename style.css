@@ -3458,3 +3458,14 @@ input[type="date"] {
   appearance: none;
   min-height: 44px;
 }
+
+/* Profil en altındaki sade sürüm bilgisi */
+.app-version-footer {
+  margin: 4px 0 8px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  opacity: 0.78;
+}
