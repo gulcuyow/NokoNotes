@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <!-- Apple / iPhone tam ekran uyumluluk etiketleri -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="NokoNotes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#fffdf8" />
+  <meta name="theme-color" content="#f6f2ea" id="meta-theme-color" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/icon-only.png" />
-  <link rel="apple-touch-icon" href="assets/icon-only.png" />
-  <title>Listele Beni — Not, Liste ve Bütçe</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <title>NokoNotes — Not, Liste ve Bütçe</title>
 
   <!-- Türkçe, Latin ve Japonca karakterlerle uyumlu yazı tipi -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,6 +25,37 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-theme="day">
+  <!-- İlk boyamadan önce kayıtlı temayı uygula (Gece modunda beyaz ışık patlamasını önler) -->
+  <script>
+    try {
+      var _raw = localStorage.getItem("listele_beni_veriler_v1");
+      if (_raw) {
+        var _p = JSON.parse(_raw);
+        var _t = _p && _p.settings && _p.settings.theme;
+        if (_t && /^(day|night|spring|summer|autumn|winter)$/.test(_t)) {
+          document.body.dataset.theme = _t;
+        }
+      }
+    } catch (_) {}
+  </script>
+
+  <!-- Tema Uyumlu 4 Aşamalı Mühür Baskı Açılış Animasyonu (Dokununca anında geçilebilir) -->
+  <div id="app-splash" class="app-splash" role="presentation" aria-hidden="true">
+    <div class="splash-card">
+      <div class="splash-stamp">
+        <svg class="splash-deer-svg" viewBox="0 0 120 112" fill="currentColor" aria-hidden="true">
+          <!-- Sol geyik ayak izi yarısı -->
+          <path d="M51 11 C40 16 25 40 23 68 C22 88 33 102 46 102 C54 102 58 94 56 80 C54 64 51 50 53 31 C54 20 55 9 51 11 Z" />
+          <!-- Sağ geyik ayak izi yarısı -->
+          <path d="M69 11 C80 16 95 40 97 68 C98 88 87 102 74 102 C66 102 62 94 64 80 C66 64 69 50 67 31 C66 20 65 9 69 11 Z" />
+        </svg>
+        <div class="splash-wordmark" aria-label="NokoNotes">
+          <span class="splash-word splash-word-noko">Noko</span><span class="splash-word splash-word-notes">Notes</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Uygulamanın ana mobil çerçevesi -->
   <div class="app-shell" id="app-shell" data-active-tab="todo" data-theme="day">
     <!-- Mevsimsel / özel temalar için tıklamayı engellemeyen dekoratif efekt katmanı -->
@@ -43,10 +76,10 @@
     <header class="app-header">
       <div class="brand-row">
         <div class="brand-logo" id="header-avatar-btn" title="Profil">
-          <span id="header-avatar">📒</span>
+          <span id="header-avatar">🦌</span>
         </div>
         <div class="brand-text">
-          <h1 class="app-title" id="app-brand-title">Listele Beni</h1>
+          <h1 class="app-title" id="app-brand-title">NokoNotes</h1>
           <p class="app-subtitle" id="header-subtitle">...</p>
         </div>
         <!-- Hızlı tema/profil kısayol rozeti -->
@@ -94,6 +127,7 @@
               data-i18n-placeholder="todo.placeholder"
               maxlength="140"
               autocomplete="off"
+              enterkeyhint="send"
               required
             />
             <button type="submit" class="btn-primary btn-todo" data-i18n="todo.addBtn">Ekle</button>
@@ -171,16 +205,23 @@
               data-i18n-placeholder="shopping.namePlaceholder"
               maxlength="80"
               autocomplete="off"
+              autocorrect="off"
+              enterkeyhint="send"
               required
             />
-            <input
-              type="text"
-              id="shopping-qty"
-              class="text-input qty-input"
-              data-i18n-placeholder="shopping.qtyPlaceholder"
-              maxlength="24"
-              autocomplete="off"
-            />
+            <div class="qty-group" id="shopping-qty-group">
+              <input
+                type="number"
+                id="shopping-qty"
+                class="text-input qty-input"
+                inputmode="decimal"
+                step="any"
+                min="0"
+                data-i18n-placeholder="shopping.qtyPlaceholder"
+                autocomplete="off"
+              />
+              <select id="shopping-unit" class="text-input unit-select" aria-label="Unit"></select>
+            </div>
           </div>
           <button type="submit" class="btn-primary btn-shopping" data-i18n="shopping.addBtn">
             Listeye Ekle
@@ -279,15 +320,15 @@
             <div class="kpi-grid">
               <div class="kpi-box">
                 <span class="kpi-label" data-i18n="budget.income">Gelir</span>
-                <strong id="summary-income-val" class="kpi-val is-positive">0 ₺</strong>
+                <strong id="summary-income-val" class="kpi-val is-positive">0</strong>
               </div>
               <div class="kpi-box">
                 <span class="kpi-label" data-i18n="budget.expense">Gider</span>
-                <strong id="summary-expense-val" class="kpi-val">0 ₺</strong>
+                <strong id="summary-expense-val" class="kpi-val">0</strong>
               </div>
               <div class="kpi-box">
                 <span id="summary-balance-label" class="kpi-label" data-i18n="budget.balance">Kalan</span>
-                <strong id="summary-balance-val" class="kpi-val">0 ₺</strong>
+                <strong id="summary-balance-val" class="kpi-val">0</strong>
               </div>
             </div>
 
@@ -309,12 +350,12 @@
             <div class="wallet-grid">
               <div class="wallet-box">
                 <span class="wallet-label">💵 <span data-i18n="budget.cashInHand">Eldeki Nakit</span></span>
-                <strong id="cash-in-hand-val" class="wallet-val">0 ₺</strong>
+                <strong id="cash-in-hand-val" class="wallet-val">0</strong>
               </div>
               <div class="wallet-box">
                 <span class="wallet-label">💳 <span data-i18n="budget.cardDue">Ödenecek Kart</span></span>
                 <div class="wallet-card-row">
-                  <strong id="card-due-val" class="wallet-val">0 ₺</strong>
+                  <strong id="card-due-val" class="wallet-val">0</strong>
                   <button type="button" id="pay-card-btn" class="pay-card-btn" data-i18n="budget.payCardBtn" hidden>Kartı Öde</button>
                   <button type="button" id="reset-card-paid-btn" class="btn-text mini-reset-btn" data-i18n="budget.resetCardPaidBtn" hidden>Sıfırla</button>
                 </div>
@@ -476,6 +517,20 @@
             <div class="theme-grid" id="theme-grid">
               <!-- 6 Modüler Tema Kartı -->
             </div>
+            <!-- Açılış Sesi & Animasyon Önizleme -->
+            <div class="splash-pref-row">
+              <label class="toggle-row splash-sound-toggle" for="splash-sound-toggle">
+                <div class="toggle-text">
+                  <strong data-i18n="profile.splashSoundLabel">Açılış sesi</strong>
+                  <span data-i18n="profile.splashSoundDesc">Kâğıt hışırtısı ve mühür sesi</span>
+                </div>
+                <input type="checkbox" id="splash-sound-toggle" class="toggle-input" checked />
+                <span class="toggle-slider" aria-hidden="true"></span>
+              </label>
+              <button type="button" id="replay-splash-btn" class="ghost-btn splash-replay-btn" data-i18n="profile.splashReplayBtn">
+                ▶ İzle
+              </button>
+            </div>
           </div>
 
           <!-- Yazı Boyutu (Yaşlı ve gözlüklü kullanıcılar için okuma rahatlığı) -->
@@ -532,7 +587,7 @@
           </div>
 
           <!-- Uygulama Sürüm Bilgisi -->
-          <p class="app-version-footer" id="app-version-footer">Listele Beni · v1.0.1</p>
+          <p class="app-version-footer" id="app-version-footer">NokoNotes · v1.2.0</p>
         </div>
       </section>
     </main>
@@ -647,6 +702,46 @@
     </div>
   </div>
 
+  <!-- ==================== ALIŞVERİŞ ÜRÜNÜ DÜZENLEME PENCERESİ ==================== -->
+  <div id="shopping-edit-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="shopping-edit-title">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 id="shopping-edit-title" data-i18n="shopping.editItemTitle">Ürünü Düzenle</h2>
+        <button type="button" id="close-shopping-edit-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="shopping-edit-form" class="note-form">
+        <input
+          type="text"
+          id="shopping-edit-name"
+          class="note-title-input"
+          maxlength="80"
+          autocomplete="off"
+          required
+        />
+        <div class="shopping-edit-qty-row" id="shopping-edit-qty-row">
+          <input
+            type="number"
+            id="shopping-edit-qty"
+            class="note-title-input shopping-edit-qty-input"
+            inputmode="decimal"
+            step="any"
+            min="0"
+            placeholder="1"
+            autocomplete="off"
+          />
+          <select id="shopping-edit-unit" class="note-title-input shopping-edit-unit-select" aria-label="Unit"></select>
+        </div>
+        <div class="modal-actions">
+          <div></div>
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-shopping-edit-btn" class="btn-secondary" data-i18n="common.cancelBtn">Vazgeç</button>
+            <button type="submit" class="btn-primary btn-shopping-inline" data-i18n="common.saveBtn">Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== AY EKLEME PENCERESİ ==================== -->
   <div id="month-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
     <div class="modal-card modal-card-neutral">
@@ -691,7 +786,7 @@
         <div id="vault-balance-bar" class="vault-balance-bar" hidden>
           <div>
             <span class="vault-balance-label" data-i18n="budget.vaultCurrentLabel">Mevcut</span>
-            <strong id="vault-current-display" class="vault-balance-val">0 ₺</strong>
+            <strong id="vault-current-display" class="vault-balance-val">0</strong>
           </div>
           <button type="button" id="vault-zero-btn" class="btn-secondary vault-op-btn" data-i18n="budget.vaultQuickZero">0'la</button>
         </div>

@@ -40,10 +40,10 @@ jobs:
       - name: Uygulama ikonu ve acilis ekranini yerlestir
         run: |
           npx capacitor-assets generate --android \
-            --iconBackgroundColor '#eadcf8' \
-            --iconBackgroundColorDark '#161925' \
-            --splashBackgroundColor '#fffdf8' \
-            --splashBackgroundColorDark '#161925'
+            --iconBackgroundColor '#d8e7da' \
+            --iconBackgroundColorDark '#1c1b18' \
+            --splashBackgroundColor '#d8e7da' \
+            --splashBackgroundColorDark '#1c1b18'
           rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
           rm -f android/app/src/main/res/drawable/ic_launcher_foreground.xml
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26

@@ -112,18 +112,30 @@ function sadeceAyAdi(monthKey) {
   return d.toLocaleDateString(aktifLocale(), { month: "long" });
 }
 
-function paraFormatla(tutar) {
-  const para = aktifParaBirimi();
-  const negatif = tutar < 0;
+function birimliTutarFormatla(tutar, sembol) {
+  const lang = aktifDil();
+  const negatif = Number(tutar) < 0;
   const mutlak = Math.abs(Number(tutar) || 0);
-  const ondalik = para.code === "JPY" ? 0 : (mutlak % 1 === 0 ? 0 : 2);
+  const kurussuz = sembol === "¥";
+  const ondalik = kurussuz ? 0 : (mutlak % 1 === 0 ? 0 : 2);
   const sayi = mutlak.toLocaleString(aktifLocale(), {
     minimumFractionDigits: ondalik,
     maximumFractionDigits: ondalik,
   });
   const isaret = negatif ? "-" : "";
-  if (para.code === "TRY") return `${isaret}${sayi} ${para.symbol}`;
-  return `${isaret}${para.symbol}${sayi}`;
+
+  // USD, GBP, JPY sembolleri her zaman başta; EUR İngilizce'de başta, Avrupa/TR dillerinde sonda
+  if (sembol === "$" || sembol === "£" || sembol === "¥") {
+    return `${isaret}${sembol}${sayi}`;
+  }
+  if (sembol === "€" && (lang === "en" || lang === "en-GB")) {
+    return `${isaret}${sembol}${sayi}`;
+  }
+  return `${isaret}${sayi} ${sembol}`;
+}
+
+function paraFormatla(tutar) {
+  return birimliTutarFormatla(tutar, aktifParaBirimi().symbol);
 }
 
 function sayiFormatla(tutar) {
@@ -203,13 +215,22 @@ function butceVerisiniDogrula(raw) {
       "sv-4": { key: "gold", names: ["altın", "gold", "or", "oro", "ゴールド"] },
     };
     savings = savings.map((s) => {
-      if (!s.defaultKey && eskiEtiketEslesme[s.id]) {
-        const info = eskiEtiketEslesme[s.id];
-        if (info.names.includes((s.label || "").trim().toLocaleLowerCase("tr-TR"))) {
-          return { ...s, defaultKey: info.key };
+      let item = s;
+      if (!item.defaultKey && eskiEtiketEslesme[item.id]) {
+        const info = eskiEtiketEslesme[item.id];
+        if (info.names.includes((item.label || "").trim().toLocaleLowerCase("tr-TR"))) {
+          item = { ...item, defaultKey: info.key };
         }
       }
-      return s;
+      // Eski sürümden kalma boş varsayılan kumbaralarda sabit "₺" kaldıysa aktif para birimine bağla (unit: null)
+      if (
+        (item.defaultKey === "emergency" || item.defaultKey === "general" || item.defaultKey === "cash") &&
+        (Number(item.amount) || 0) === 0 &&
+        ["₺", "$", "€", "£", "¥"].includes(item.unit)
+      ) {
+        item = { ...item, unit: null };
+      }
+      return item;
     });
   }
 
@@ -369,7 +390,7 @@ function kumbarayiCiz() {
 
     const value = document.createElement("strong");
     value.className = "vault-chip-val";
-    value.textContent = `${sayiFormatla(item.amount)} ${kumbaraBirimi(item)}`;
+    value.textContent = birimliTutarFormatla(item.amount, kumbaraBirimi(item));
 
     chip.append(topRow, value);
     chip.addEventListener("click", () => kumbaraPenceresiniAc(item));
@@ -1089,7 +1110,7 @@ async function islemEkle(event) {
       if (eklenecek > 0) {
         hedef.amount = Math.round(((Number(hedef.amount) || 0) + eklenecek) * 100) / 100;
         if (!note) {
-          note = `${sayiFormatla(eklenecek)} ${kumbaraBirimi(hedef)} → ${kumbaraGorunenAdi(hedef)}`;
+          note = `${birimliTutarFormatla(eklenecek, kumbaraBirimi(hedef))} → ${kumbaraGorunenAdi(hedef)}`;
         }
       }
     }
@@ -1447,7 +1468,7 @@ function kumbaraSecicileriniCiz(seciliBirim) {
 function kumbaraBakiyeGostergesiniGuncelle() {
   const display = document.getElementById("vault-current-display");
   const unit = document.getElementById("vault-unit-input").value.trim() || aktifParaBirimi().symbol;
-  display.textContent = `${sayiFormatla(budgetUI.vaultDraftBalance)} ${unit}`;
+  display.textContent = birimliTutarFormatla(budgetUI.vaultDraftBalance, unit);
 }
 
 function kumbaraPenceresiniAc(item = null) {
@@ -1618,7 +1639,12 @@ function butceOlaylariniBagla() {
           delete mevcut.defaultKey;
         }
         mevcut.icon = budgetUI.selectedVaultIcon;
-        if (mevcut.unit !== null || unit !== aktifParaBirimi().symbol) {
+        if (
+          (mevcut.defaultKey === "emergency" || mevcut.defaultKey === "general" || mevcut.defaultKey === "cash") &&
+          (!unit || unit === aktifParaBirimi().symbol)
+        ) {
+          mevcut.unit = null;
+        } else {
           mevcut.unit = unit || aktifParaBirimi().symbol;
         }
         mevcut.amount = yeniTutar;

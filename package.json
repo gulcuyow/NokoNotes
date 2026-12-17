@@ -1,6 +1,6 @@
 {
-  "name": "listele-beni",
-  "version": "1.0.1",
+  "name": "nokonotes",
+  "version": "1.2.0",
   "description": "Not, alışveriş listesi, mini takvim ve kişisel bütçe defteri",
   "private": true,
   "scripts": {

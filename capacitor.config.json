@@ -1,10 +1,10 @@
 {
   "appId": "com.listelebeni.app",
-  "appName": "Listele Beni",
+  "appName": "NokoNotes",
   "webDir": "www",
   "bundledWebRuntime": false,
   "android": {
-    "backgroundColor": "#fffdf8",
+    "backgroundColor": "#f6f2ea",
     "allowMixedContent": false
   }
 }

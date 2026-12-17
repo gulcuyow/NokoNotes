@@ -4,12 +4,12 @@
    Adım 2: Seçenek A Dönüşen Alt Çubuk, Özel Alışveriş Listeleri & Akıllı Reyon
    ========================================================================== */
 
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "1.2.0";
 const STORAGE_KEY = "listele_beni_veriler_v1";
 const VARSAYILAN_SEKME_SIRASI = ["todo", "shopping", "notes", "budget"];
 const AVATARLAR = [
-  "🦊", "🐱", "🐶", "🐼", "🐻", "🐻‍❄️", "🐝", "🐮",
-  "🐓", "🐔", "🐦", "🐰", "🦁", "🐨", "🦉", "🦋",
+  "🦌", "🦊", "🐱", "🐶", "🐼", "🐻", "🐻‍❄️", "🐝",
+  "🐮", "🐓", "🐔", "🐦", "🐰", "🦁", "🐨", "🦉",
 ];
 const LISTE_IKONLARI = ["🛒", "📚", "✨", "🏠", "💍", "🎁", "🧳", "🐾", "👗", "🧰"];
 
@@ -35,7 +35,8 @@ function varsayilanAlisverisListeleri() {
 function dileGoreParaBirimi(lang) {
   if (lang === "tr") return "TRY";
   if (lang === "ja") return "JPY";
-  if (lang === "de" || lang === "fr" || lang === "es") return "EUR";
+  if (lang === "en-GB") return "GBP";
+  if (lang === "it" || lang === "de" || lang === "fr" || lang === "es") return "EUR";
   return "USD";
 }
 
@@ -49,13 +50,15 @@ function varsayilanVerilerOlustur(lang = detectBrowserLanguage()) {
     settings: {
       language: lang,
       currency: dileGoreParaBirimi(lang),
+      currencyManual: false,
       theme: "day",
       userName: "",
-      avatar: "🦊",
+      avatar: "🦌",
       tabOrder: [...VARSAYILAN_SEKME_SIRASI],
       autoSortTabs: false,
       hideVaultTip: false,
       fontSize: "normal",
+      splashSound: true,
     },
   };
 }
@@ -90,6 +93,7 @@ const state = {
   editingListId: null,
   selectedListIcon: "🛒",
   editingCategoryItemId: null,
+  editingShoppingItemId: null,
 };
 
 state.activeTab = state.data.settings.tabOrder[0] || "todo";
@@ -147,6 +151,7 @@ const shoppingShowListsBtn = document.getElementById("shopping-show-lists-btn");
 const shoppingForm = document.getElementById("shopping-form");
 const shoppingNameInput = document.getElementById("shopping-name");
 const shoppingQtyInput = document.getElementById("shopping-qty");
+const shoppingUnitSelect = document.getElementById("shopping-unit");
 const shoppingSortBar = document.getElementById("shopping-sort-bar");
 const shoppingArrangeBtn = document.getElementById("shopping-arrange-btn");
 const shoppingAutoSortBtn = document.getElementById("shopping-auto-sort-btn");
@@ -207,6 +212,14 @@ const categoryModal = document.getElementById("category-modal");
 const categoryModalTitle = document.getElementById("category-modal-title");
 const closeCategoryModalBtn = document.getElementById("close-category-modal");
 const categoryPickerGrid = document.getElementById("category-picker-grid");
+const shoppingEditModal = document.getElementById("shopping-edit-modal");
+const closeShoppingEditModalBtn = document.getElementById("close-shopping-edit-modal");
+const cancelShoppingEditBtn = document.getElementById("cancel-shopping-edit-btn");
+const shoppingEditForm = document.getElementById("shopping-edit-form");
+const shoppingEditNameInput = document.getElementById("shopping-edit-name");
+const shoppingEditQtyRow = document.getElementById("shopping-edit-qty-row");
+const shoppingEditQtyInput = document.getElementById("shopping-edit-qty");
+const shoppingEditUnitSelect = document.getElementById("shopping-edit-unit");
 
 // Profil / Ayarlar
 const profileNameInput = document.getElementById("profile-name-input");
@@ -216,6 +229,8 @@ const currencyRow = document.getElementById("currency-row");
 const themeGrid = document.getElementById("theme-grid");
 const fontSizeGrid = document.getElementById("font-size-grid");
 const autoSortToggle = document.getElementById("auto-sort-toggle");
+const splashSoundToggle = document.getElementById("splash-sound-toggle");
+const replaySplashBtn = document.getElementById("replay-splash-btn");
 const tabOrderList = document.getElementById("tab-order-list");
 const resetTabOrderBtn = document.getElementById("reset-tab-order");
 const exportBackupBtn = document.getElementById("export-backup-btn");
@@ -405,6 +420,10 @@ function verileriYukle() {
       category: item.category || detectShoppingCategory(item.name),
     }));
 
+    const gecerliDil = LANGUAGES.some((l) => l.code === kayitliAyarlar.language)
+      ? kayitliAyarlar.language
+      : detectBrowserLanguage();
+
     return {
       todos: Array.isArray(cozulmus.todos) ? cozulmus.todos : [],
       shoppingLists,
@@ -412,24 +431,24 @@ function verileriYukle() {
       notes: Array.isArray(cozulmus.notes) ? cozulmus.notes : [],
       budget: butceVerisiniDogrula(cozulmus.budget),
       settings: {
-        language: LANGUAGES.some((l) => l.code === kayitliAyarlar.language)
-          ? kayitliAyarlar.language
-          : detectBrowserLanguage(),
+        language: gecerliDil,
         currency: CURRENCIES.some((c) => c.code === kayitliAyarlar.currency)
           ? kayitliAyarlar.currency
-          : "TRY",
+          : dileGoreParaBirimi(gecerliDil),
+        currencyManual: Boolean(kayitliAyarlar.currencyManual),
         theme: temayiNormalizeEt(kayitliAyarlar.theme),
         userName: typeof kayitliAyarlar.userName === "string" ? kayitliAyarlar.userName : "",
         avatar:
           typeof kayitliAyarlar.avatar === "string" && kayitliAyarlar.avatar.trim()
             ? kayitliAyarlar.avatar
-            : "🦊",
+            : "🦌",
         tabOrder: gecerliSira,
         autoSortTabs: Boolean(kayitliAyarlar.autoSortTabs),
         hideVaultTip: Boolean(kayitliAyarlar.hideVaultTip),
         fontSize: ["normal", "large", "xlarge"].includes(kayitliAyarlar.fontSize)
           ? kayitliAyarlar.fontSize
           : "normal",
+        splashSound: kayitliAyarlar.splashSound !== false,
       },
     };
   } catch (hata) {
@@ -448,11 +467,24 @@ function verileriKaydet() {
 
 // ==================== TEMA, DİL VE SEKME YÖNETİMİ ====================
 
+const THEME_STATUS_COLORS = {
+  day: "#f6f2ea",
+  night: "#1c1b18",
+  spring: "#F7FCFA",
+  summer: "#FBF1DD",
+  autumn: "#F5EADB",
+  winter: "#FDF6F2",
+};
+
 function temayiUygula() {
   const tema = temayiNormalizeEt(state.data.settings.theme);
   document.body.dataset.theme = tema;
   appShell.dataset.theme = tema;
   document.documentElement.dataset.fontSize = state.data.settings.fontSize || "normal";
+  const metaTheme = document.getElementById("meta-theme-color");
+  if (metaTheme) {
+    metaTheme.setAttribute("content", THEME_STATUS_COLORS[tema] || "#f6f2ea");
+  }
 }
 
 function diliUygula() {
@@ -538,7 +570,7 @@ function ustBilgiyiGuncelle() {
   const lang = aktifDil();
   const { userName, avatar } = state.data.settings;
 
-  headerAvatar.textContent = avatar || "🦊";
+  headerAvatar.textContent = avatar || "🦌";
   appBrandTitle.textContent = userName.trim()
     ? t(lang, "greetingWithName", { name: userName.trim() })
     : APP_BRAND_NAME;
@@ -823,9 +855,11 @@ function miniTakvimiCiz() {
       .map((item) => item.date)
   );
 
-  // Pazartesi başlangıçlı ay ızgarası
+  // Haftanın ilk günü (English US: Pazar [0], diğer tüm diller: Pazartesi [1])
+  const dilMeta = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[0];
+  const haftaBaslangic = dilMeta.weekStart ?? 1;
   const ilkGun = new Date(y, m - 1, 1);
-  const baslangicBosluk = (ilkGun.getDay() + 6) % 7;
+  const baslangicBosluk = haftaBaslangic === 0 ? ilkGun.getDay() : (ilkGun.getDay() + 6) % 7;
   const aydakiGunSayisi = new Date(y, m, 0).getDate();
 
   calDaysGrid.innerHTML = "";
@@ -888,6 +922,34 @@ function alisverisPlaceholder(liste, lang) {
   return t(lang, "shopping.genericPlaceholder", { list: listeGorunenAdi(liste) });
 }
 
+function birimSeciciyiDoldur(selectEl, lang, seciliBirim) {
+  if (!selectEl) return;
+  const kodlar = getShoppingUnitCodes(lang);
+  const mevcutDeger = seciliBirim || selectEl.value || "pcs";
+  const gecerliBirim = kodlar.includes(mevcutDeger) ? mevcutDeger : "pcs";
+  selectEl.innerHTML = "";
+  kodlar.forEach((kod) => {
+    const opt = document.createElement("option");
+    opt.value = kod;
+    opt.textContent = t(lang, `shopping.units.${kod}`);
+    selectEl.appendChild(opt);
+  });
+  selectEl.value = gecerliBirim;
+}
+
+function alisverisMiktarMetni(urun, lang) {
+  if (typeof urun.qtyVal === "number" && urun.qtyVal > 0 && urun.qtyUnit) {
+    const yuvarlak = Math.round(urun.qtyVal * 100) / 100;
+    const sayiStr = yuvarlak.toLocaleString(aktifLocale(), {
+      minimumFractionDigits: yuvarlak % 1 === 0 ? 0 : 1,
+      maximumFractionDigits: 2,
+    });
+    const birimEtiket = t(lang, `shopping.units.${urun.qtyUnit}`);
+    return lang === "ja" ? `${sayiStr}${birimEtiket}` : `${sayiStr} ${birimEtiket}`;
+  }
+  return (urun.qty || "").trim();
+}
+
 function alisverisKartiOlustur(urun, lang, marketModu) {
   const li = document.createElement("li");
   li.className = `list-card is-shopping ${urun.bought ? "is-done" : ""}`;
@@ -912,12 +974,23 @@ function alisverisKartiOlustur(urun, lang, marketModu) {
   nameSpan.textContent = urun.name;
   body.appendChild(nameSpan);
 
-  if (marketModu && urun.qty && urun.qty.trim()) {
+  const miktarGosterim = marketModu ? alisverisMiktarMetni(urun, lang) : "";
+  if (miktarGosterim) {
     const qtyBadge = document.createElement("span");
     qtyBadge.className = "qty-badge";
-    qtyBadge.textContent = urun.qty.trim();
+    qtyBadge.textContent = miktarGosterim;
     body.appendChild(qtyBadge);
   }
+
+  const editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "edit-item-btn";
+  editBtn.textContent = "✎";
+  editBtn.title = t(lang, "shopping.editItemTitle");
+  editBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    alisverisDuzenlePenceresiniAc(urun, marketModu);
+  });
 
   const deleteBtn = document.createElement("button");
   deleteBtn.type = "button";
@@ -939,9 +1012,9 @@ function alisverisKartiOlustur(urun, lang, marketModu) {
       e.stopPropagation();
       kategoriPenceresiniAc(urun);
     });
-    li.append(checkBtn, catBtn, body, deleteBtn);
+    li.append(checkBtn, catBtn, body, editBtn, deleteBtn);
   } else {
-    li.append(checkBtn, body, deleteBtn);
+    li.append(checkBtn, body, editBtn, deleteBtn);
   }
 
   return li;
@@ -961,6 +1034,7 @@ function alisverisiCiz() {
 
   shoppingForm.classList.toggle("is-simple-mode", !marketModu);
   shoppingNameInput.placeholder = alisverisPlaceholder(liste, lang);
+  birimSeciciyiDoldur(shoppingUnitSelect, lang, shoppingUnitSelect?.value || "pcs");
   shoppingSortBar.hidden = !marketModu;
 
   // Sıralama butonları durumu (sadece market modunda)
@@ -1137,7 +1211,15 @@ function profilEkraniniCiz() {
     btn.className = `option-chip ${settings.language === dil.code ? "is-selected" : ""}`;
     btn.textContent = dil.label;
     btn.addEventListener("click", () => {
+      const eskiDil = state.data.settings.language;
+      const eskiVarsayilan = dileGoreParaBirimi(eskiDil);
+      const yeniVarsayilan = dileGoreParaBirimi(dil.code);
       state.data.settings.language = dil.code;
+      // Kullanıcı elle farklı bir para birimi sabitlemediyse, seçilen dilin para birimine otomatik geç
+      if (!state.data.settings.currencyManual || state.data.settings.currency === eskiVarsayilan) {
+        state.data.settings.currency = yeniVarsayilan;
+        state.data.settings.currencyManual = false;
+      }
       ekraniGuncelle();
     });
     languageGrid.appendChild(btn);
@@ -1151,6 +1233,7 @@ function profilEkraniniCiz() {
     btn.textContent = para.label;
     btn.addEventListener("click", () => {
       state.data.settings.currency = para.code;
+      state.data.settings.currencyManual = para.code !== dileGoreParaBirimi(state.data.settings.language);
       ekraniGuncelle();
     });
     currencyRow.appendChild(btn);
@@ -1227,6 +1310,9 @@ function profilEkraniniCiz() {
   });
 
   autoSortToggle.checked = Boolean(settings.autoSortTabs);
+  if (splashSoundToggle) {
+    splashSoundToggle.checked = settings.splashSound !== false;
+  }
 
   tabOrderList.innerHTML = "";
   settings.tabOrder.forEach((tabId, index) => {
@@ -1393,6 +1479,28 @@ function kategoriPenceresiniAc(urun) {
 function kategoriPenceresiniKapat() {
   categoryModal.hidden = true;
   state.editingCategoryItemId = null;
+}
+
+function alisverisDuzenlePenceresiniAc(urun, marketModu) {
+  const lang = aktifDil();
+  state.editingShoppingItemId = urun.id;
+  shoppingEditNameInput.value = urun.name || "";
+  shoppingEditQtyRow.hidden = !marketModu;
+
+  if (marketModu) {
+    const mevcutSayi = typeof urun.qtyVal === "number" && urun.qtyVal > 0 ? urun.qtyVal : (parseFloat(String(urun.qty || "").replace(",", ".")) || 1);
+    const mevcutBirim = urun.qtyUnit || "pcs";
+    shoppingEditQtyInput.value = String(mevcutSayi);
+    birimSeciciyiDoldur(shoppingEditUnitSelect, lang, mevcutBirim);
+  }
+
+  shoppingEditModal.hidden = false;
+  shoppingEditNameInput.focus();
+}
+
+function alisverisDuzenlePenceresiniKapat() {
+  shoppingEditModal.hidden = true;
+  state.editingShoppingItemId = null;
 }
 
 // ==================== SAĞA-SOLA KAYDIRMA (SWIPE) ====================
@@ -1565,24 +1673,72 @@ shoppingAutoSortBtn.addEventListener("click", () => {
   ekraniGuncelle();
 });
 
+// Ürün adı kutusunda Enter'a tek basışta doğrudan ekle (WhatsApp mesajı hızında!)
+shoppingNameInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing) {
+    event.preventDefault();
+    if (shoppingNameInput.value.trim()) {
+      shoppingForm.requestSubmit();
+    }
+  }
+});
+
 shoppingForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  const lang = aktifDil();
   const urunAdi = shoppingNameInput.value.trim();
   const liste = aktifAlisverisListesi();
-  const miktar = liste.groceryMode ? shoppingQtyInput.value.trim() : "";
   if (!urunAdi) return;
 
-  state.data.shopping.unshift({
-    id: yeniId("s"),
-    listId: liste.id,
-    name: urunAdi,
-    qty: miktar,
-    category: detectShoppingCategory(urunAdi),
-    bought: false,
-  });
+  if (liste.groceryMode) {
+    const girilen = parseFloat(String(shoppingQtyInput.value).replace(",", "."));
+    const sayi = girilen > 0 ? Math.round(girilen * 100) / 100 : 1;
+    const birim = shoppingUnitSelect?.value || "pcs";
+
+    // Aynı listede alınmamış aynı ürün ve aynı birim zaten varsa miktarı otomatik topla!
+    const ayniUrun = state.data.shopping.find(
+      (s) =>
+        s.listId === liste.id &&
+        !s.bought &&
+        kucukHarf(s.name) === kucukHarf(urunAdi) &&
+        ((s.qtyUnit || "pcs") === birim)
+    );
+
+    if (ayniUrun) {
+      const eskiSayi = typeof ayniUrun.qtyVal === "number" && ayniUrun.qtyVal > 0
+        ? ayniUrun.qtyVal
+        : (parseFloat(String(ayniUrun.qty || "").replace(",", ".")) || 1);
+      ayniUrun.qtyVal = Math.round((eskiSayi + sayi) * 100) / 100;
+      ayniUrun.qtyUnit = birim;
+      ayniUrun.qty = alisverisMiktarMetni(ayniUrun, lang);
+    } else {
+      const yeniUrun = {
+        id: yeniId("s"),
+        listId: liste.id,
+        name: urunAdi,
+        qtyVal: sayi,
+        qtyUnit: birim,
+        qty: "",
+        category: detectShoppingCategory(urunAdi),
+        bought: false,
+      };
+      yeniUrun.qty = alisverisMiktarMetni(yeniUrun, lang);
+      state.data.shopping.unshift(yeniUrun);
+    }
+  } else {
+    state.data.shopping.unshift({
+      id: yeniId("s"),
+      listId: liste.id,
+      name: urunAdi,
+      qty: "",
+      category: detectShoppingCategory(urunAdi),
+      bought: false,
+    });
+  }
 
   shoppingNameInput.value = "";
   shoppingQtyInput.value = "";
+  if (shoppingUnitSelect) shoppingUnitSelect.value = "pcs";
   shoppingNameInput.focus();
   akilliSiralamaUygula("shopping");
   ekraniGuncelle();
@@ -1683,6 +1839,33 @@ categoryModal.addEventListener("click", (event) => {
   if (event.target === categoryModal) kategoriPenceresiniKapat();
 });
 
+// Alışveriş ürünü düzenleme modalı
+closeShoppingEditModalBtn.addEventListener("click", alisverisDuzenlePenceresiniKapat);
+cancelShoppingEditBtn.addEventListener("click", alisverisDuzenlePenceresiniKapat);
+shoppingEditForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const urun = state.data.shopping.find((s) => s.id === state.editingShoppingItemId);
+  const yeniAd = shoppingEditNameInput.value.trim();
+  if (!urun || !yeniAd) return;
+
+  const adDegisti = kucukHarf(urun.name) !== kucukHarf(yeniAd);
+  urun.name = yeniAd;
+  if (adDegisti) {
+    urun.category = detectShoppingCategory(yeniAd);
+  }
+
+  const liste = state.data.shoppingLists.find((l) => l.id === urun.listId);
+  if (liste && liste.groceryMode) {
+    const girilen = parseFloat(String(shoppingEditQtyInput.value).replace(",", "."));
+    urun.qtyVal = girilen > 0 ? Math.round(girilen * 100) / 100 : 1;
+    urun.qtyUnit = shoppingEditUnitSelect.value || "pcs";
+    urun.qty = alisverisMiktarMetni(urun, aktifDil());
+  }
+
+  alisverisDuzenlePenceresiniKapat();
+  ekraniGuncelle();
+});
+
 // Notlar (Renk Filtresi, Pin & Kopyala)
 noteFilterButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -1730,6 +1913,7 @@ document.addEventListener("keydown", (event) => {
     if (!noteModal.hidden) notPenceresiniKapat();
     if (!listModal.hidden) listePenceresiniKapat();
     if (!categoryModal.hidden) kategoriPenceresiniKapat();
+    if (!shoppingEditModal.hidden) alisverisDuzenlePenceresiniKapat();
     if (!document.getElementById("month-modal").hidden) ayEklePenceresiniKapat();
     if (!document.getElementById("vault-modal").hidden) kumbaraPenceresiniKapat();
     if (!document.getElementById("recurring-modal").hidden) sabitGiderPenceresiniKapat();
@@ -1797,6 +1981,19 @@ autoSortToggle.addEventListener("change", (event) => {
   verileriKaydet();
 });
 
+if (splashSoundToggle) {
+  splashSoundToggle.addEventListener("change", (event) => {
+    state.data.settings.splashSound = event.target.checked;
+    verileriKaydet();
+  });
+}
+
+if (replaySplashBtn) {
+  replaySplashBtn.addEventListener("click", () => {
+    acilisAnimasyonunuOynat(true);
+  });
+}
+
 resetTabOrderBtn.addEventListener("click", () => {
   state.data.settings.tabOrder = [...VARSAYILAN_SEKME_SIRASI];
   ekraniGuncelle();
@@ -1806,7 +2003,7 @@ resetTabOrderBtn.addEventListener("click", () => {
 
 exportBackupBtn.addEventListener("click", async () => {
   const tarih = new Date().toISOString().slice(0, 10);
-  const dosyaAdi = `listele-beni-backup-${tarih}.json`;
+  const dosyaAdi = `nokonotes-backup-${tarih}.json`;
   const paket = {
     app: APP_BRAND_NAME,
     version: 3,
@@ -1935,3 +2132,220 @@ if (window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.App) {
 // ==================== BAŞLAT ====================
 butceOlaylariniBagla();
 sekmeyeGec(state.activeTab);
+
+// Organik açılış ses motoru (Web Audio API — %100 çevrimdışı, sıfır harici ses dosyası)
+let aktifSplashSesCtx = null;
+function acilisSesleriniDurdur() {
+  if (aktifSplashSesCtx) {
+    try { aktifSplashSesCtx.close(); } catch (_) {}
+    aktifSplashSesCtx = null;
+  }
+}
+
+function acilisSesleriniCal() {
+  if (state.data.settings.splashSound === false) return;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+
+  acilisSesleriniDurdur();
+  let ctx;
+  try {
+    ctx = new AudioCtx();
+    aktifSplashSesCtx = ctx;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+  } catch (_) {
+    return;
+  }
+
+  const now = ctx.currentTime;
+
+  // Yardımcı: Organik gürültü tamponu (kâğıt hışırtısı ve mühür dokusu için)
+  const createNoiseBuffer = (durationSec) => {
+    const sampleRate = ctx.sampleRate;
+    const length = Math.max(1, Math.floor(sampleRate * durationSec));
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      // Hafif pembe/sıcak gürültü yumuşatması
+      last = (last + 0.08 * white) / 1.08;
+      data[i] = last * 3.2;
+    }
+    return buffer;
+  };
+
+  // 1) Kâğıt hışırtısı (0.06 sn) — pamuk kâğıdın nazik açılışı
+  const playPaperRustle = (startAt) => {
+    const src = ctx.createBufferSource();
+    src.buffer = createNoiseBuffer(0.42);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(950, startAt);
+    bp.frequency.exponentialRampToValueAtTime(2200, startAt + 0.16);
+    bp.frequency.exponentialRampToValueAtTime(1100, startAt + 0.38);
+    bp.Q.value = 1.1;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.linearRampToValueAtTime(0.16, startAt + 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.4);
+
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(startAt);
+    src.stop(startAt + 0.42);
+  };
+
+  // 2) Geyik ayak izi sesi (0.60 sn) — yumuşak toprak/kâğıt üstüne tok adım
+  const playDeerStep = (startAt) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(142, startAt);
+    osc.frequency.exponentialRampToValueAtTime(52, startAt + 0.14);
+
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.linearRampToValueAtTime(0.28, startAt + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.18);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startAt);
+    osc.stop(startAt + 0.2);
+
+    // Çok hafif organik zemin/kâğıt çıtırtısı
+    const nSrc = ctx.createBufferSource();
+    nSrc.buffer = createNoiseBuffer(0.1);
+    const nf = ctx.createBiquadFilter();
+    nf.type = "bandpass";
+    nf.frequency.value = 1400;
+    nf.Q.value = 1.6;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, startAt);
+    ng.gain.linearRampToValueAtTime(0.09, startAt + 0.01);
+    ng.gain.exponentialRampToValueAtTime(0.001, startAt + 0.09);
+    nSrc.connect(nf);
+    nf.connect(ng);
+    ng.connect(ctx.destination);
+    nSrc.start(startAt);
+    nSrc.stop(startAt + 0.1);
+  };
+
+  // 3 & 4) Ahşap mühür (hanko) baskı sesi — Noko ve Notes için ayrı 2 tını
+  const playWoodStamp = (startAt, startFreq, endFreq) => {
+    // Sıcak ahşap tok vuruşu
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(startFreq, startAt);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, startAt + 0.09);
+
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.linearRampToValueAtTime(0.24, startAt + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.11);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startAt);
+    osc.stop(startAt + 0.12);
+
+    // Kâğıda mühür temas çıtırtısı
+    const nSrc = ctx.createBufferSource();
+    nSrc.buffer = createNoiseBuffer(0.055);
+    const nf = ctx.createBiquadFilter();
+    nf.type = "highpass";
+    nf.frequency.value = 1600;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, startAt);
+    ng.gain.linearRampToValueAtTime(0.11, startAt + 0.005);
+    ng.gain.exponentialRampToValueAtTime(0.001, startAt + 0.05);
+
+    nSrc.connect(nf);
+    nf.connect(ng);
+    ng.connect(ctx.destination);
+    nSrc.start(startAt);
+    nSrc.stop(startAt + 0.055);
+  };
+
+  playPaperRustle(now + 0.06);
+  playDeerStep(now + 0.6);
+  playWoodStamp(now + 1.24, 215, 84); // "Noko" mührü
+  playWoodStamp(now + 1.72, 265, 102); // "Notes" mührü
+
+  setTimeout(() => {
+    if (aktifSplashSesCtx === ctx) acilisSesleriniDurdur();
+  }, 3100);
+}
+
+const SPLASH_TEMPLATE_HTML = `
+  <div class="splash-card">
+    <div class="splash-stamp">
+      <svg class="splash-deer-svg" viewBox="0 0 120 112" fill="currentColor" aria-hidden="true">
+        <path d="M51 11 C40 16 25 40 23 68 C22 88 33 102 46 102 C54 102 58 94 56 80 C54 64 51 50 53 31 C54 20 55 9 51 11 Z" />
+        <path d="M69 11 C80 16 95 40 97 68 C98 88 87 102 74 102 C66 102 62 94 64 80 C66 64 69 50 67 31 C66 20 65 9 69 11 Z" />
+      </svg>
+      <div class="splash-wordmark" aria-label="NokoNotes">
+        <span class="splash-word splash-word-noko">Noko</span><span class="splash-word splash-word-notes">Notes</span>
+      </div>
+    </div>
+  </div>
+`;
+
+let aktifSplashZamanlayici = null;
+function acilisAnimasyonunuOynat(tekrar = false) {
+  let splash = document.getElementById("app-splash");
+  if (tekrar) {
+    if (splash) splash.remove();
+    splash = document.createElement("div");
+    splash.id = "app-splash";
+    splash.className = "app-splash";
+    splash.setAttribute("role", "presentation");
+    splash.setAttribute("aria-hidden", "true");
+    splash.innerHTML = SPLASH_TEMPLATE_HTML;
+    document.body.prepend(splash);
+  }
+  if (!splash) return;
+
+  if (aktifSplashZamanlayici) {
+    clearTimeout(aktifSplashZamanlayici);
+    aktifSplashZamanlayici = null;
+  }
+
+  let kapandi = false;
+  const kapat = () => {
+    if (kapandi) return;
+    kapandi = true;
+    acilisSesleriniDurdur();
+    if (aktifSplashZamanlayici) {
+      clearTimeout(aktifSplashZamanlayici);
+      aktifSplashZamanlayici = null;
+    }
+    splash.classList.add("is-hiding");
+    setTimeout(() => splash.remove(), 440);
+  };
+
+  splash.addEventListener("click", kapat, { once: true });
+  const azaltilmis = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  if (!azaltilmis) {
+    acilisSesleriniCal();
+  }
+  aktifSplashZamanlayici = setTimeout(kapat, azaltilmis ? 320 : 2750);
+}
+
+acilisAnimasyonunuOynat(false);
+
+// Web / iPhone Safari "Ana Ekrana Ekle" çevrimdışı desteği (yerel APK'da çalışmaz)
+if (
+  "serviceWorker" in navigator &&
+  !window.Capacitor?.isNativePlatform?.() &&
+  (window.location.protocol === "https:" || window.location.hostname === "localhost")
+) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}

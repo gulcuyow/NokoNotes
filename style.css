@@ -1,282 +1,318 @@
 /* ==========================================================================
-   Listele Beni — 6 Temalı Modüler Tasarım (Gündüz, Gece + 4 Mevsim)
+   NokoNotes — 6 Doğal Pigment Temalı Modüler Tasarım (Gündüz, Gece + 4 Mevsim)
    Her tema kendi CSS değişkenlerini (renk paletini) değiştirir.
    ========================================================================== */
 
-/* 1. GÜNDÜZ (Varsayılan Pastel Defter) */
+/* 1. GÜNDÜZ (Ham Keten & Adaçayı — 3B Geyik Mührü İmza Paleti) */
 :root,
 [data-theme="day"] {
-  --bg-desk: #f3eee4;
-  --desk-dot: #d8cfbe;
-  --bg-paper: #fffdf8;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f7f2e8;
-  --bg-done: #faf7f1;
-  --paper-dot: rgba(182, 169, 146, 0.24);
-  --border-soft: #ebe4d6;
+  --bg-desk: #e8e3d8;
+  --desk-dot: #cdc5b4;
+  --bg-paper: #f6f2ea;
+  --bg-surface: #fcfaf5;
+  --bg-subtle: #ede7dc;
+  --bg-done: #f1ece2;
+  --paper-dot: rgba(116, 108, 92, 0.18);
+  --border-soft: #dfd7c8;
 
-  --text-main: #2f2a26;
-  --text-muted: #7c736a;
+  --text-main: #2c332d;
+  --text-muted: #6f736b;
 
-  --pastel-yellow: #fff5c8;
-  --pastel-yellow-border: #f0df94;
-  --accent-yellow: #a8760f;
-  --btn-notes-bg: #e9b93b;
-  --btn-notes-text: #362807;
+  --pastel-yellow: #f3ead4;
+  --pastel-yellow-border: #dfd0ac;
+  --accent-yellow: #8c6d32;
+  --btn-notes-bg: #b59149;
+  --btn-notes-text: #fffdf8;
 
-  --pastel-lilac: #efe8ff;
-  --pastel-lilac-border: #d8c8fb;
-  --accent-lilac: #6c4ec4;
+  --pastel-lilac: #e3ebe4;
+  --pastel-lilac-border: #c5d6c7;
+  --accent-lilac: #47624f;
 
-  --pastel-mint: #e1f7ed;
-  --pastel-mint-border: #bce9d6;
-  --accent-mint: #21855e;
+  --pastel-mint: #e7ece0;
+  --pastel-mint-border: #cad4bc;
+  --accent-mint: #566b3f;
 
-  --pastel-peach: #ffebe2;
-  --pastel-peach-border: #f7cfc0;
-  --accent-budget: #d96b43;
+  --pastel-peach: #f2e2da;
+  --pastel-peach-border: #dec0b2;
+  --accent-budget: #a85a43;
 
-  --composer-todo-bg: linear-gradient(180deg, #faf7ff 0%, #ffffff 100%);
-  --composer-shop-bg: linear-gradient(180deg, #f3fcf8 0%, #ffffff 100%);
+  --composer-todo-bg: linear-gradient(180deg, #eff4ef 0%, #fcfaf5 100%);
+  --composer-shop-bg: linear-gradient(180deg, #f2f5ec 0%, #fcfaf5 100%);
 
-  --note-text: #4b433c;
-  /* Not kartı renkleri tüm açık temalarda 4 nokta rengiyle birebir aynı kalır! */
-  --note-yellow: #fff5c8;
-  --note-yellow-border: #f0df94;
-  --note-lilac: #efe8ff;
-  --note-lilac-border: #d8c8fb;
-  --note-mint: #e1f7ed;
-  --note-mint-border: #bce9d6;
-  --note-peach: #ffebe2;
-  --note-peach-border: #f7cfc0;
+  --note-text: #3e453f;
+  /* Not kartı renkleri tüm açık temalarda 4 nokta rengiyle birebir uyumlu kalır */
+  --note-yellow: #f5edd6;
+  --note-yellow-border: #e0d1a8;
+  --note-lilac: #ebe7f2;
+  --note-lilac-border: #d2c8e0;
+  --note-mint: #e3efe7;
+  --note-mint-border: #c2d9c9;
+  --note-peach: #f5e5dd;
+  --note-peach-border: #e1c3b4;
 
-  --danger: #d64550;
-  --danger-soft: #fdebed;
+  --danger: #b84245;
+  --danger-soft: #f7e6e6;
+
+  /* Açılış mühür animasyonu renkleri */
+  --splash-bg: #d8e7da;
+  --splash-card: #faf6ee;
+  --splash-card-border: #e6dfd1;
+  --splash-ink: #3c5240;
 
   --radius-lg: 22px;
   --radius-md: 16px;
   --radius-sm: 12px;
-  --shadow-shell: 0 18px 50px rgba(68, 53, 35, 0.13);
-  --shadow-card: 0 4px 14px rgba(68, 53, 35, 0.05);
+  --shadow-shell: 0 18px 50px rgba(44, 51, 45, 0.13);
+  --shadow-card: 0 4px 14px rgba(44, 51, 45, 0.05);
 }
 
-/* 2. GECE (Karanlık Defter) */
+/* 2. GECE (Sıcak Kömür & Sedir — Göz Yormayan Karanlık Defter) */
 [data-theme="night"] {
-  --bg-desk: #0e1017;
-  --desk-dot: #262b3d;
-  --bg-paper: #161925;
-  --bg-surface: #1f2334;
-  --bg-subtle: #252a3e;
-  --bg-done: #1a1d2b;
-  --paper-dot: rgba(154, 165, 206, 0.14);
-  --border-soft: #2e344d;
+  --bg-desk: #141311;
+  --desk-dot: #2d2a24;
+  --bg-paper: #1c1b18;
+  --bg-surface: #262420;
+  --bg-subtle: #2f2c27;
+  --bg-done: #211f1c;
+  --paper-dot: rgba(214, 204, 186, 0.11);
+  --border-soft: #3d3932;
 
-  --text-main: #f0f2fa;
-  --text-muted: #9aa3be;
+  --text-main: #ebe4d8;
+  --text-muted: #a49c8e;
 
-  --pastel-yellow: #363020;
-  --pastel-yellow-border: #6b5b2e;
-  --accent-yellow: #f4ca5c;
-  --btn-notes-bg: #e9b93b;
-  --btn-notes-text: #221904;
+  --pastel-yellow: #332d21;
+  --pastel-yellow-border: #615338;
+  --accent-yellow: #d4b06a;
+  --btn-notes-bg: #c79f54;
+  --btn-notes-text: #1c1810;
 
-  --pastel-lilac: #2c2544;
-  --pastel-lilac-border: #554687;
-  --accent-lilac: #b197fc;
+  --pastel-lilac: #262f28;
+  --pastel-lilac-border: #45594a;
+  --accent-lilac: #92b099;
 
-  --pastel-mint: #1b362f;
-  --pastel-mint-border: #2e6b5b;
-  --accent-mint: #53d9a8;
+  --pastel-mint: #2b3024;
+  --pastel-mint-border: #4d593e;
+  --accent-mint: #a4b886;
 
-  --pastel-peach: #3b2626;
-  --pastel-peach-border: #784846;
-  --accent-budget: #ff9472;
+  --pastel-peach: #362723;
+  --pastel-peach-border: #69473e;
+  --accent-budget: #d18771;
 
-  --composer-todo-bg: linear-gradient(180deg, #25213b 0%, #1f2334 100%);
-  --composer-shop-bg: linear-gradient(180deg, #1b2f2c 0%, #1f2334 100%);
+  --composer-todo-bg: linear-gradient(180deg, #242b26 0%, #262420 100%);
+  --composer-shop-bg: linear-gradient(180deg, #282c23 0%, #262420 100%);
 
-  --note-text: #d7dceb;
-  --note-yellow: #363020;
-  --note-yellow-border: #6b5b2e;
-  --note-lilac: #2c2544;
-  --note-lilac-border: #554687;
-  --note-mint: #1b362f;
-  --note-mint-border: #2e6b5b;
-  --note-peach: #3b2626;
-  --note-peach-border: #784846;
+  --note-text: #ded7ca;
+  --note-yellow: #332d21;
+  --note-yellow-border: #615338;
+  --note-lilac: #2d2934;
+  --note-lilac-border: #524961;
+  --note-mint: #253028;
+  --note-mint-border: #44594a;
+  --note-peach: #362723;
+  --note-peach-border: #69473e;
 
-  --danger: #ff6b78;
-  --danger-soft: #3d2129;
+  --danger: #e07676;
+  --danger-soft: #3d2424;
+
+  --splash-bg: #1c1b18;
+  --splash-card: #262420;
+  --splash-card-border: #3d3932;
+  --splash-ink: #b8ceb9;
+
   --shadow-shell: 0 22px 60px rgba(0, 0, 0, 0.55);
   --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
-/* 3. İLKBAHAR (Çiçek pembesi ve taze yaprak yeşili) */
+/* 3. İLKBAHAR (Nane Buğusu, Bahar Yaprağı, Şeftali Çiçeği & Çam Mürekkebi) */
 [data-theme="spring"] {
-  --bg-desk: #fceef4;
-  --desk-dot: #eabfd1;
-  --bg-paper: #fffbfd;
+  --bg-desk: #e3f4ed;
+  --desk-dot: #9edac2;
+  --bg-paper: #F7FCFA;
   --bg-surface: #ffffff;
-  --bg-subtle: #fcf0f5;
-  --bg-done: #faf3f6;
-  --paper-dot: rgba(224, 134, 169, 0.2);
-  --border-soft: #f2dce6;
+  --bg-subtle: #eaf7f2;
+  --bg-done: #eef8f4;
+  --paper-dot: rgba(62, 92, 87, 0.14);
+  --border-soft: #BDEBD9;
 
-  --text-main: #33252d;
-  --text-muted: #826a77;
+  --text-main: #273b38;
+  --text-muted: #4b6c66;
 
-  --pastel-yellow: #fff5c4;
-  --pastel-yellow-border: #f0db86;
-  --accent-yellow: #b08010;
-  --btn-notes-bg: #e8b838;
-  --btn-notes-text: #382805;
+  --pastel-yellow: #ffece7;
+  --pastel-yellow-border: #FF9F8C;
+  --accent-yellow: #b85644;
+  --btn-notes-bg: #FF9F8C;
+  --btn-notes-text: #3a1e18;
 
-  --pastel-lilac: #ffe1ee;
-  --pastel-lilac-border: #f7b8d4;
-  --accent-lilac: #cf4c86;
+  --pastel-lilac: #dcf5eb;
+  --pastel-lilac-border: #7FD1B2;
+  --accent-lilac: #3E5C57;
 
-  --pastel-mint: #dff7e7;
-  --pastel-mint-border: #b3e5c4;
-  --accent-mint: #2c8f5a;
+  --pastel-mint: #BDEBD9;
+  --pastel-mint-border: #7FD1B2;
+  --accent-mint: #2c5049;
 
-  --pastel-peach: #ffe8de;
-  --pastel-peach-border: #f7c7b2;
-  --accent-budget: #d9647a;
+  --pastel-peach: #ffe8e3;
+  --pastel-peach-border: #FF9F8C;
+  --accent-budget: #d46652;
 
-  --composer-todo-bg: linear-gradient(180deg, #fff1f7 0%, #ffffff 100%);
-  --composer-shop-bg: linear-gradient(180deg, #effcf3 0%, #ffffff 100%);
+  --composer-todo-bg: linear-gradient(180deg, #effaf5 0%, #ffffff 100%);
+  --composer-shop-bg: linear-gradient(180deg, #e7f7f0 0%, #ffffff 100%);
 
-  --note-text: #4d3a44;
-  --danger: #d64550;
+  --note-text: #314945;
+  --danger: #c9464b;
   --danger-soft: #fdebed;
-  --shadow-shell: 0 18px 50px rgba(173, 81, 122, 0.14);
-  --shadow-card: 0 4px 14px rgba(173, 81, 122, 0.06);
+
+  --splash-bg: #BDEBD9;
+  --splash-card: #F7FCFA;
+  --splash-card-border: #7FD1B2;
+  --splash-ink: #3E5C57;
+
+  --shadow-shell: 0 18px 50px rgba(62, 92, 87, 0.14);
+  --shadow-card: 0 4px 14px rgba(62, 92, 87, 0.06);
 }
 
-/* 4. YAZ (Güneş sarısı, Akdeniz turkuazı ve sıcak mercan) */
+/* 4. YAZ (Akdeniz Kumu, Altın Hasır, Deniz Köpüğü, Mavi & Mercan) */
 [data-theme="summer"] {
-  --bg-desk: #e5f6f7;
-  --desk-dot: #a9dbe0;
-  --bg-paper: #fffef9;
-  --bg-surface: #ffffff;
-  --bg-subtle: #eff9fa;
-  --bg-done: #f5faf9;
-  --paper-dot: rgba(34, 166, 179, 0.18);
-  --border-soft: #d5ecee;
+  --bg-desk: #F2D3A1;
+  --desk-dot: #cfa96e;
+  --bg-paper: #FBF1DD;
+  --bg-surface: #FFFDF7;
+  --bg-subtle: #F1FAEE;
+  --bg-done: #f5ebd4;
+  --paper-dot: rgba(69, 123, 157, 0.16);
+  --border-soft: #E5C690;
 
-  --text-main: #1f3338;
-  --text-muted: #5d7b82;
+  --text-main: #223847;
+  --text-muted: #457B9D;
 
-  --pastel-yellow: #fff2b2;
-  --pastel-yellow-border: #f2d466;
-  --accent-yellow: #ba7c06;
-  --btn-notes-bg: #f2b729;
-  --btn-notes-text: #382504;
+  --pastel-yellow: #f9e6c0;
+  --pastel-yellow-border: #F2D3A1;
+  --accent-yellow: #94641f;
+  --btn-notes-bg: #457B9D;
+  --btn-notes-text: #ffffff;
 
-  --pastel-lilac: #d6f5f5;
-  --pastel-lilac-border: #9be0e0;
-  --accent-lilac: #0e8d99;
+  --pastel-lilac: #e4f0f5;
+  --pastel-lilac-border: #a7c6d8;
+  --accent-lilac: #457B9D;
 
-  --pastel-mint: #ddf8eb;
-  --pastel-mint-border: #a6e6c8;
-  --accent-mint: #169469;
+  --pastel-mint: #F1FAEE;
+  --pastel-mint-border: #b8d6bf;
+  --accent-mint: #36687f;
 
-  --pastel-peach: #ffe4d6;
-  --pastel-peach-border: #f7bfa3;
-  --accent-budget: #eb6b40;
+  --pastel-peach: #fde6e8;
+  --pastel-peach-border: #f3a8ae;
+  --accent-budget: #E63946;
 
-  --composer-todo-bg: linear-gradient(180deg, #ebfbfb 0%, #ffffff 100%);
-  --composer-shop-bg: linear-gradient(180deg, #eefcf5 0%, #ffffff 100%);
+  --composer-todo-bg: linear-gradient(180deg, #eef6f9 0%, #FFFDF7 100%);
+  --composer-shop-bg: linear-gradient(180deg, #F1FAEE 0%, #FFFDF7 100%);
 
-  --note-text: #324a50;
-  --danger: #dc4949;
-  --danger-soft: #feeaea;
-  --shadow-shell: 0 18px 50px rgba(14, 141, 153, 0.14);
-  --shadow-card: 0 4px 14px rgba(14, 141, 153, 0.06);
+  --note-text: #2d4657;
+  --danger: #E63946;
+  --danger-soft: #fde6e8;
+
+  --splash-bg: #F2D3A1;
+  --splash-card: #FBF1DD;
+  --splash-card-border: #e5c690;
+  --splash-ink: #457B9D;
+
+  --shadow-shell: 0 18px 50px rgba(69, 123, 157, 0.16);
+  --shadow-card: 0 4px 14px rgba(69, 123, 157, 0.06);
 }
 
-/* 5. SONBAHAR (Sıcak tarçın, kehribar ve yaprak tonları) */
+/* 5. SONBAHAR (Sıcak Parşömen, Sonbahar Hardalı, Bordo & Espresso) */
 [data-theme="autumn"] {
-  --bg-desk: #efe3d5;
-  --desk-dot: #d1b89e;
-  --bg-paper: #fdf8f2;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f5ebe0;
-  --bg-done: #f7f0e8;
-  --paper-dot: rgba(186, 112, 56, 0.2);
-  --border-soft: #e6d4c0;
+  --bg-desk: #e5d5c1;
+  --desk-dot: #bfa588;
+  --bg-paper: #F5EADB;
+  --bg-surface: #FCF7F0;
+  --bg-subtle: #ECE0CF;
+  --bg-done: #efe3d2;
+  --paper-dot: rgba(91, 31, 42, 0.15);
+  --border-soft: #D9C4AA;
 
-  --text-main: #362519;
-  --text-muted: #826753;
+  --text-main: #2B1B1E;
+  --text-muted: #6e4e54;
 
-  --pastel-yellow: #f9eac4;
-  --pastel-yellow-border: #e4c57b;
-  --accent-yellow: #a36a14;
-  --btn-notes-bg: #d4902a;
-  --btn-notes-text: #ffffff;
+  --pastel-yellow: #f7e8c3;
+  --pastel-yellow-border: #D9A43C;
+  --accent-yellow: #7d5813;
+  --btn-notes-bg: #D9A43C;
+  --btn-notes-text: #2B1B1E;
 
-  --pastel-lilac: #f8dfd0;
-  --pastel-lilac-border: #e6b89c;
-  --accent-lilac: #b8562b;
+  --pastel-lilac: #f2dfe2;
+  --pastel-lilac-border: #d4a3aa;
+  --accent-lilac: #8E2C3A;
 
-  --pastel-mint: #e8efe0;
-  --pastel-mint-border: #c5d6b4;
-  --accent-mint: #537a3a;
+  --pastel-mint: #f7ecd2;
+  --pastel-mint-border: #D9A43C;
+  --accent-mint: #7d5813;
 
-  --pastel-peach: #f5d8cc;
-  --pastel-peach-border: #e0ad99;
-  --accent-budget: #a84226;
+  --pastel-peach: #eed8dc;
+  --pastel-peach-border: #b87a85;
+  --accent-budget: #5B1F2A;
 
-  --composer-todo-bg: linear-gradient(180deg, #fbf0e8 0%, #ffffff 100%);
-  --composer-shop-bg: linear-gradient(180deg, #f3f7ee 0%, #ffffff 100%);
+  --composer-todo-bg: linear-gradient(180deg, #f6eaec 0%, #FCF7F0 100%);
+  --composer-shop-bg: linear-gradient(180deg, #faf2de 0%, #FCF7F0 100%);
 
-  --note-text: #523b2a;
-  --danger: #bf3434;
-  --danger-soft: #fae8e8;
-  --shadow-shell: 0 18px 50px rgba(102, 56, 26, 0.16);
-  --shadow-card: 0 4px 14px rgba(102, 56, 26, 0.06);
+  --note-text: #452d32;
+  --danger: #8E2C3A;
+  --danger-soft: #f5e0e3;
+
+  --splash-bg: #e5d5c1;
+  --splash-card: #F5EADB;
+  --splash-card-border: #D9C4AA;
+  --splash-ink: #5B1F2A;
+
+  --shadow-shell: 0 18px 50px rgba(43, 27, 30, 0.18);
+  --shadow-card: 0 4px 14px rgba(43, 27, 30, 0.06);
 }
 
-/* 6. KIŞ (Buz mavisi, kar beyazı ve hafif kar taneleri) */
+/* 6. KIŞ (Kar Kremi, Kış Gülü, Lavanta Sisi, Buz Mavisi & Kış Laciverti) */
 [data-theme="winter"] {
-  --bg-desk: #dce9f5;
-  --desk-dot: #aec8e0;
-  --bg-paper: #f9fcff;
-  --bg-surface: #ffffff;
-  --bg-subtle: #edf4fb;
-  --bg-done: #f2f7fc;
-  --paper-dot: rgba(88, 136, 184, 0.18);
-  --border-soft: #d5e4f2;
+  --bg-desk: #e8e3ea;
+  --desk-dot: #c2bdd1;
+  --bg-paper: #FDF6F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #f5eceb;
+  --bg-done: #f7f0ee;
+  --paper-dot: rgba(74, 94, 138, 0.15);
+  --border-soft: #e3d6dc;
 
-  --text-main: #1f2d3d;
-  --text-muted: #647b94;
+  --text-main: #2c3852;
+  --text-muted: #667494;
 
-  --pastel-yellow: #f0ecff;
-  --pastel-yellow-border: #cfc4f5;
-  --accent-yellow: #5b52b8;
-  --btn-notes-bg: #5b78c7;
+  --pastel-yellow: #faeceb;
+  --pastel-yellow-border: #F3D5D3;
+  --accent-yellow: #8c5358;
+  --btn-notes-bg: #4A5E8A;
   --btn-notes-text: #ffffff;
 
-  --pastel-lilac: #dff0ff;
-  --pastel-lilac-border: #b0d4f7;
-  --accent-lilac: #2b6cb0;
+  --pastel-lilac: #eceaf6;
+  --pastel-lilac-border: #C9C6E3;
+  --accent-lilac: #4A5E8A;
 
-  --pastel-mint: #e0f3f1;
-  --pastel-mint-border: #b1ded9;
-  --accent-mint: #1f7a72;
+  --pastel-mint: #e6edf8;
+  --pastel-mint-border: #94A9D1;
+  --accent-mint: #3f537d;
 
-  --pastel-peach: #e8eef7;
-  --pastel-peach-border: #c2d1e6;
-  --accent-budget: #3a6094;
+  --pastel-peach: #f7e5e4;
+  --pastel-peach-border: #F3D5D3;
+  --accent-budget: #8c5560;
 
-  --composer-todo-bg: linear-gradient(180deg, #eef6ff 0%, #ffffff 100%);
-  --composer-shop-bg: linear-gradient(180deg, #eef9f8 0%, #ffffff 100%);
+  --composer-todo-bg: linear-gradient(180deg, #f2f1f9 0%, #FFFFFF 100%);
+  --composer-shop-bg: linear-gradient(180deg, #eef3fa 0%, #FFFFFF 100%);
 
-  --note-text: #34495e;
-  --danger: #c93d4b;
-  --danger-soft: #fdebee;
-  --shadow-shell: 0 18px 50px rgba(43, 108, 176, 0.16);
-  --shadow-card: 0 4px 14px rgba(43, 108, 176, 0.06);
+  --note-text: #3c4863;
+  --danger: #b84a5a;
+  --danger-soft: #faeaec;
+
+  --splash-bg: #e8e3ea;
+  --splash-card: #FDF6F2;
+  --splash-card-border: #F3D5D3;
+  --splash-ink: #4A5E8A;
+
+  --shadow-shell: 0 18px 50px rgba(74, 94, 138, 0.16);
+  --shadow-card: 0 4px 14px rgba(74, 94, 138, 0.06);
 }
 
 /* ==================== TEMEL SIFIRLAMA ==================== */
@@ -548,8 +584,64 @@ button {
 
 .shopping-inputs {
   display: grid;
-  grid-template-columns: 1.55fr 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
+  align-items: center;
+}
+
+.qty-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.qty-group .qty-input {
+  width: 56px;
+  flex: 0 0 56px;
+  text-align: center;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.qty-group .unit-select {
+  width: 76px;
+  flex: 0 0 76px;
+  padding: 10px 6px;
+  font-weight: 700;
+  text-align: center;
+  background-color: var(--bg-surface);
+}
+
+.shopping-edit-qty-row {
+  display: grid;
+  grid-template-columns: 1fr 112px;
+  gap: 8px;
+}
+
+.shopping-edit-qty-row[hidden] {
+  display: none;
+}
+
+.shopping-edit-unit-select {
+  font-weight: 700;
+  text-align: center;
+}
+
+.edit-item-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.edit-item-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-main);
 }
 
 .text-input {
@@ -1887,6 +1979,7 @@ button {
   min-width: 0;
 }
 
+.composer-shopping.is-simple-mode .qty-group,
 .composer-shopping.is-simple-mode .qty-input {
   display: none;
 }
@@ -3468,4 +3561,157 @@ input[type="date"] {
   letter-spacing: 0.03em;
   color: var(--text-muted);
   opacity: 0.78;
+}
+
+/* ==================== TEMA UYUMLU 4 AŞAMALI MÜHÜR BASKI AÇILIŞ ANİMASYONU ==================== */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--splash-bg);
+  background-image: radial-gradient(var(--paper-dot) 1.15px, transparent 1.15px);
+  background-size: 18px 18px;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+
+.app-splash.is-hiding {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.splash-card {
+  width: 218px;
+  height: 218px;
+  border-radius: 36px;
+  background: var(--splash-card);
+  border: 1.5px solid var(--splash-card-border);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(18px) rotate(-1.6deg) scale(0.91);
+  animation: splashCardIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.splash-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--splash-ink);
+}
+
+.splash-deer-svg {
+  width: 82px;
+  height: 76px;
+  opacity: 0;
+  transform: translateY(-10px) scale(1.32);
+  filter: drop-shadow(0 1.5px 0 rgba(255, 255, 255, 0.22));
+  animation: splashDeerPress 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.54s forwards;
+}
+
+.splash-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 1.38rem;
+  font-weight: 800;
+  letter-spacing: 0.015em;
+  line-height: 1;
+}
+
+.splash-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(-7px) scale(1.26);
+}
+
+.splash-word-noko {
+  animation: splashWordPress 0.38s cubic-bezier(0.22, 1, 0.36, 1) 1.18s forwards;
+}
+
+.splash-word-notes {
+  animation: splashWordPress 0.38s cubic-bezier(0.22, 1, 0.36, 1) 1.66s forwards;
+}
+
+@keyframes splashCardIn {
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes splashDeerPress {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(1.34);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(1px) scale(0.95);
+  }
+  100% {
+    opacity: 0.94;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes splashWordPress {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(1.28);
+  }
+  64% {
+    opacity: 1;
+    transform: translateY(1px) scale(0.96);
+  }
+  100% {
+    opacity: 0.95;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.splash-pref-row {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-soft);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.splash-sound-toggle {
+  flex: 1;
+  margin: 0 !important;
+  padding: 6px 4px !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.splash-replay-btn {
+  flex-shrink: 0;
+  padding: 8px 13px !important;
+  font-size: 0.8rem !important;
+  font-weight: 800;
+  border-radius: 11px;
+  border: 1.5px solid var(--border-soft) !important;
+  background: var(--bg-subtle) !important;
+  color: var(--text-main) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-card,
+  .splash-deer-svg,
+  .splash-word {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
