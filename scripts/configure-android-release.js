@@ -1,0 +1,117 @@
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const versionName = pkg.version || '2.0.0';
+const versionCode = Number(pkg.versionCode) || 2;
+
+const androidDir = path.join(ROOT, 'android');
+if (!fs.existsSync(androidDir)) {
+  throw new Error('android/ klasoru bulunamadi. Once "npx cap add android" calistirin.');
+}
+
+// 1. variables.gradle — Google Play 2026 zorunlu Android 16 (API 36) kontrolu
+const varsPath = path.join(androidDir, 'variables.gradle');
+if (fs.existsSync(varsPath)) {
+  let vars = fs.readFileSync(varsPath, 'utf8');
+  vars = vars.replace(/minSdkVersion\s*=\s*\d+/g, 'minSdkVersion = 24');
+  vars = vars.replace(/compileSdkVersion\s*=\s*\d+/g, 'compileSdkVersion = 36');
+  vars = vars.replace(/targetSdkVersion\s*=\s*\d+/g, 'targetSdkVersion = 36');
+  fs.writeFileSync(varsPath, vars, 'utf8');
+  console.log('variables.gradle -> minSdk=24, compileSdk=36, targetSdk=36');
+}
+
+// 2. android/app/build.gradle — versionCode, versionName ve ortam degiskenli release signingConfigs
+const appGradlePath = path.join(androidDir, 'app', 'build.gradle');
+if (fs.existsSync(appGradlePath)) {
+  let gradle = fs.readFileSync(appGradlePath, 'utf8');
+  gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
+  gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${versionName}"`);
+
+  if (!gradle.includes('KEYSTORE_PATH')) {
+    const signingBlock = `
+    signingConfigs {
+        release {
+            def ksPath = System.getenv("KEYSTORE_PATH")
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {`;
+    gradle = gradle.replace(/buildTypes\s*\{/, signingBlock);
+
+    gradle = gradle.replace(
+      /release\s*\{/,
+      `release {\n            if (System.getenv("KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }`
+    );
+  }
+
+  fs.writeFileSync(appGradlePath, gradle, 'utf8');
+  console.log(`app/build.gradle -> versionCode=${versionCode}, versionName=${versionName}, release signing hazir`);
+}
+
+// 3. proguard-rules.pro — Capacitor pluginleri icin guvenli R8/ProGuard kurallari
+const proguardPath = path.join(androidDir, 'app', 'proguard-rules.pro');
+const capKeepRules = `
+# NokoNotes — Capacitor WebView ve eklenti koruma kurallari
+-keep class com.getcapacitor.** { *; }
+-keep class com.capacitorjs.** { *; }
+-keepclassmembers class * {
+    @com.getcapacitor.PluginMethod <methods>;
+}
+`;
+if (fs.existsSync(proguardPath)) {
+  const existing = fs.readFileSync(proguardPath, 'utf8');
+  if (!existing.includes('com.getcapacitor.**')) {
+    fs.writeFileSync(proguardPath, existing + capKeepRules, 'utf8');
+  }
+  console.log('proguard-rules.pro -> Capacitor koruma kurallari dogrulandi');
+}
+
+// 4. AndroidManifest.xml — Izin, AD_ID ve android:exported guvenlik denetimi
+const manifestPath = path.join(androidDir, 'app', 'src', 'main', 'AndroidManifest.xml');
+if (fs.existsSync(manifestPath)) {
+  let manifest = fs.readFileSync(manifestPath, 'utf8');
+
+  if (!manifest.includes('xmlns:tools=')) {
+    manifest = manifest.replace(
+      '<manifest ',
+      '<manifest xmlns:tools="http://schemas.android.com/tools" '
+    );
+  }
+
+  // Reklam SDK'si kullanmadigimiz icin AD_ID iznini acikca engelle
+  if (!manifest.includes('com.google.android.gms.permission.AD_ID')) {
+    manifest = manifest.replace(
+      '</manifest>',
+      '    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />\n</manifest>'
+    );
+  }
+
+  // Tehlikeli / gereksiz izinlerin bulunmadigini dogrula
+  const yasakliIzinler = [
+    'android.permission.CAMERA',
+    'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.READ_CONTACTS',
+    'android.permission.RECORD_AUDIO',
+    'android.permission.READ_EXTERNAL_STORAGE',
+    'android.permission.WRITE_EXTERNAL_STORAGE',
+  ];
+  const bulunanYasakli = yasakliIzinler.filter((p) => manifest.includes(p));
+  if (bulunanYasakli.length > 0) {
+    throw new Error(`Gereksiz izin tespit edildi: ${bulunanYasakli.join(', ')}`);
+  }
+
+  if (!manifest.includes('android:exported="true"')) {
+    throw new Error('MainActivity uzerinde android:exported="true" bulunamadi!');
+  }
+
+  fs.writeFileSync(manifestPath, manifest, 'utf8');
+  console.log('AndroidManifest.xml -> 0 gereksiz izin, AD_ID engelli, android:exported dogrulandi');
+}

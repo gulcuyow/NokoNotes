@@ -680,27 +680,18 @@ function girisFormunuCiz() {
     budgetUI.selectedCategory = cats[0].id;
   }
 
-  const catRow = document.getElementById("tx-category-row");
-  catRow.innerHTML = "";
-  cats.forEach((cat) => {
-    const info = kategoriBilgisi(cat.id, budgetUI.txType);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `cat-pill ${cat.id === "savings" ? "is-savings-cat" : ""} ${budgetUI.selectedCategory === cat.id ? "is-selected" : ""}`;
-    btn.textContent = `${info.icon} ${info.name}`;
-    btn.addEventListener("click", () => {
-      budgetUI.selectedCategory = cat.id;
-      girisFormunuCiz();
+  const catSelect = document.getElementById("tx-category-select");
+  if (catSelect) {
+    catSelect.innerHTML = "";
+    cats.forEach((cat) => {
+      const info = kategoriBilgisi(cat.id, budgetUI.txType);
+      const opt = document.createElement("option");
+      opt.value = cat.id;
+      opt.textContent = `${info.icon} ${info.name}`;
+      catSelect.appendChild(opt);
     });
-    catRow.appendChild(btn);
-  });
-
-  const addCatBtn = document.createElement("button");
-  addCatBtn.type = "button";
-  addCatBtn.className = "cat-pill is-add-cat";
-  addCatBtn.textContent = t(lang, "budget.addCatBtn");
-  addCatBtn.addEventListener("click", kategoriEklePenceresiniAc);
-  catRow.appendChild(addCatBtn);
+    catSelect.value = budgetUI.selectedCategory;
+  }
 
   const expenseOnlyWrap = document.getElementById("tx-expense-only");
   expenseOnlyWrap.hidden = !isExpense;
@@ -1802,6 +1793,18 @@ function butceOlaylariniBagla() {
   document.getElementById("carry-over-btn").addEventListener("click", sonrakiAyaDevret);
 
   // Hızlı işlem formu
+  const txCatSelect = document.getElementById("tx-category-select");
+  if (txCatSelect) {
+    txCatSelect.addEventListener("change", (e) => {
+      budgetUI.selectedCategory = e.target.value;
+      girisFormunuCiz();
+    });
+  }
+  const txAddCatBtn = document.getElementById("tx-add-cat-btn");
+  if (txAddCatBtn) {
+    txAddCatBtn.addEventListener("click", kategoriEklePenceresiniAc);
+  }
+
   document.querySelectorAll("[data-tx-type]").forEach((btn) => {
     btn.addEventListener("click", () => {
       budgetUI.txType = btn.dataset.txType;

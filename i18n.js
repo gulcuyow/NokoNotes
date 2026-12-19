@@ -18,11 +18,16 @@ const LANGUAGES = [
   { code: "ja", label: "日本語", short: "JA", locale: "ja-JP", unitSystem: "metric", weekStart: 1 },
 ];
 
-function getShoppingUnitCodes(lang) {
+function getShoppingUnitGroups(lang) {
   const meta = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[0];
   return meta.unitSystem === "imperial"
-    ? ["pcs", "lb", "oz", "gal", "pack"]
-    : ["pcs", "kg", "g", "l", "pack"];
+    ? { primary: ["pcs", "lb", "oz", "gal", "pack"], secondary: ["kg", "g", "l"] }
+    : { primary: ["pcs", "kg", "g", "l", "pack"], secondary: ["lb", "oz", "gal"] };
+}
+
+function getShoppingUnitCodes(lang) {
+  const g = getShoppingUnitGroups(lang);
+  return [...g.primary, ...g.secondary];
 }
 
 // Desteklenen para birimleri (Adım 3: Bütçe & Harcama sekmesinde de kullanılacak)
@@ -108,6 +113,7 @@ const TRANSLATIONS = {
       modeList: "✓ Liste",
       modeCalendar: "📅 Takvim",
       todayBanner: "📅 Bugün takvimde {count} kayıt var",
+      todaySectionTitle: "Bugünün Takvim İşleri",
       dayPlaceholder: "{date} için kısa not veya görev...",
       dayEmpty: "Bu gün için kayıt yok.",
       editPrompt: "Görevi düzenle:",
@@ -152,6 +158,10 @@ const TRANSLATIONS = {
       deleteListConfirm: "\"{name}\" listesi ve içindeki ürünler silinsin mi?",
       lastListWarn: "En az bir alışveriş listesi kalmalı.",
       categoryTapHint: "Reyonu değiştirmek için ikona dokun",
+      shareListBtn: "Listeyi paylaş",
+      shareCopied: "Liste panoya kopyalandı ✓",
+      shareEmpty: "Paylaşılacak alınmamış ürün yok.",
+      otherUnitsLabel: "Diğer birimler",
       defaultLists: { market: "Market", books: "Kitap", care: "Bakım" },
       categories: {
         produce: "Manav",
@@ -314,6 +324,9 @@ const TRANSLATIONS = {
       sectionTitle: "Veri Yedekleme",
       sectionHint: "Verilerin sadece kendi cihazında kalır; sunucuya gönderilmez.",
       exportBtn: "📥 Yedeği İndir",
+      exportExcelBtn: "📊 Bütçeyi Excel (CSV) İndir",
+      exportExcelEmpty: "Dışa aktarılacak bütçe kaydı henüz yok.",
+      csvHeaders: ["Tarih", "Ay", "Tür", "Kategori", "Açıklama", "Ödeme", "Tutar", "Para Birimi", "Taksit", "Sabit Gider"],
       importBtn: "📤 Yedekten Geri Yükle",
       importConfirm: "Seçilen yedek dosyası mevcut verilerin üzerine yüklensin mi?",
       importSuccess: "Yedek başarıyla geri yüklendi!",
@@ -397,6 +410,7 @@ const TRANSLATIONS = {
       modeList: "✓ List",
       modeCalendar: "📅 Calendar",
       todayBanner: "📅 {count} item(s) on your calendar today",
+      todaySectionTitle: "Today's Calendar",
       dayPlaceholder: "Short note or task for {date}...",
       dayEmpty: "Nothing scheduled for this day.",
       editPrompt: "Edit task:",
@@ -441,6 +455,10 @@ const TRANSLATIONS = {
       deleteListConfirm: "Delete \"{name}\" and all items inside?",
       lastListWarn: "At least one shopping list must remain.",
       categoryTapHint: "Tap icon to change category",
+      shareListBtn: "Share list",
+      shareCopied: "List copied to clipboard ✓",
+      shareEmpty: "No unbought items to share.",
+      otherUnitsLabel: "Other units",
       defaultLists: { market: "Grocery", books: "Books", care: "Care" },
       categories: {
         produce: "Produce",
@@ -603,6 +621,9 @@ const TRANSLATIONS = {
       sectionTitle: "Data Backup",
       sectionHint: "Your data stays on your device only — never sent to any server.",
       exportBtn: "📥 Download Backup",
+      exportExcelBtn: "📊 Export Budget (CSV)",
+      exportExcelEmpty: "No budget entries to export yet.",
+      csvHeaders: ["Date", "Month", "Type", "Category", "Note", "Payment", "Amount", "Currency", "Installment", "Recurring"],
       importBtn: "📤 Restore Backup",
       importConfirm: "Restore this backup file and replace current data?",
       importSuccess: "Backup restored successfully!",
@@ -686,6 +707,7 @@ const TRANSLATIONS = {
       modeList: "✓ Liste",
       modeCalendar: "📅 Kalender",
       todayBanner: "📅 Heute {count} Eintrag im Kalender",
+      todaySectionTitle: "Heutige Termine",
       dayPlaceholder: "Kurze Notiz für {date}...",
       dayEmpty: "Für diesen Tag nichts geplant.",
       editPrompt: "Aufgabe bearbeiten:",
@@ -730,6 +752,10 @@ const TRANSLATIONS = {
       deleteListConfirm: "\"{name}\" und alle Artikel löschen?",
       lastListWarn: "Mindestens eine Einkaufsliste muss bleiben.",
       categoryTapHint: "Symbol tippen zum Ändern",
+      shareListBtn: "Liste teilen",
+      shareCopied: "Liste kopiert ✓",
+      shareEmpty: "Keine offenen Artikel zum Teilen.",
+      otherUnitsLabel: "Weitere Einheiten",
       defaultLists: { market: "Supermarkt", books: "Bücher", care: "Pflege" },
       categories: {
         produce: "Obst & Gemüse",
@@ -892,6 +918,9 @@ const TRANSLATIONS = {
       sectionTitle: "Datensicherung",
       sectionHint: "Deine Daten bleiben nur auf deinem Gerät — kein Server.",
       exportBtn: "📥 Backup laden",
+      exportExcelBtn: "📊 Budget als Excel (CSV)",
+      exportExcelEmpty: "Noch keine Budget-Einträge vorhanden.",
+      csvHeaders: ["Datum", "Monat", "Typ", "Kategorie", "Notiz", "Zahlung", "Betrag", "Währung", "Rate", "Wiederkehrend"],
       importBtn: "📤 Wiederherstellen",
       importConfirm: "Backup laden und aktuelle Daten ersetzen?",
       importSuccess: "Backup erfolgreich wiederhergestellt!",
@@ -975,6 +1004,7 @@ const TRANSLATIONS = {
       modeList: "✓ Liste",
       modeCalendar: "📅 Agenda",
       todayBanner: "📅 {count} note(s) dans l'agenda aujourd'hui",
+      todaySectionTitle: "Agenda du jour",
       dayPlaceholder: "Courte note pour le {date}...",
       dayEmpty: "Rien de prévu ce jour-là.",
       editPrompt: "Modifier la tâche :",
@@ -1019,6 +1049,10 @@ const TRANSLATIONS = {
       deleteListConfirm: "Supprimer \"{name}\" et tous ses articles ?",
       lastListWarn: "Au moins une liste doit rester.",
       categoryTapHint: "Touchez l'icône pour changer de rayon",
+      shareListBtn: "Partager la liste",
+      shareCopied: "Liste copiée ✓",
+      shareEmpty: "Aucun article à partager.",
+      otherUnitsLabel: "Autres unités",
       defaultLists: { market: "Marché", books: "Livres", care: "Soins" },
       categories: {
         produce: "Fruits & Légumes",
@@ -1181,6 +1215,9 @@ const TRANSLATIONS = {
       sectionTitle: "Sauvegarde",
       sectionHint: "Vos données restent uniquement sur votre appareil.",
       exportBtn: "📥 Télécharger",
+      exportExcelBtn: "📊 Exporter Budget (CSV)",
+      exportExcelEmpty: "Aucune entrée de budget à exporter.",
+      csvHeaders: ["Date", "Mois", "Type", "Catégorie", "Note", "Paiement", "Montant", "Devise", "Mensualité", "Récurrent"],
       importBtn: "📤 Restaurer",
       importConfirm: "Restaurer cette sauvegarde et remplacer les données ?",
       importSuccess: "Sauvegarde restaurée avec succès !",
@@ -1264,6 +1301,7 @@ const TRANSLATIONS = {
       modeList: "✓ Lista",
       modeCalendar: "📅 Agenda",
       todayBanner: "📅 Hoy tienes {count} apunte(s) en la agenda",
+      todaySectionTitle: "Agenda de hoy",
       dayPlaceholder: "Nota o tarea para el {date}...",
       dayEmpty: "Nada programado para este día.",
       editPrompt: "Editar tarea:",
@@ -1308,6 +1346,10 @@ const TRANSLATIONS = {
       deleteListConfirm: "¿Eliminar \"{name}\" y todos sus productos?",
       lastListWarn: "Debe quedar al menos una lista.",
       categoryTapHint: "Toca el icono para cambiar la categoría",
+      shareListBtn: "Compartir lista",
+      shareCopied: "Lista copiada ✓",
+      shareEmpty: "No hay artículos pendientes para compartir.",
+      otherUnitsLabel: "Otras unidades",
       defaultLists: { market: "Súper", books: "Libros", care: "Cuidado" },
       categories: {
         produce: "Frutas y Verduras",
@@ -1470,6 +1512,9 @@ const TRANSLATIONS = {
       sectionTitle: "Copia de seguridad",
       sectionHint: "Tus datos se guardan solo en tu dispositivo, sin servidores.",
       exportBtn: "📥 Descargar copia",
+      exportExcelBtn: "📊 Exportar Presupuesto (CSV)",
+      exportExcelEmpty: "Aún no hay registros de presupuesto.",
+      csvHeaders: ["Fecha", "Mes", "Tipo", "Categoría", "Nota", "Pago", "Monto", "Moneda", "Cuota", "Fijo"],
       importBtn: "📤 Restaurar copia",
       importConfirm: "¿Restaurar esta copia y reemplazar los datos actuales?",
       importSuccess: "¡Copia restaurada con éxito!",
@@ -1553,6 +1598,7 @@ const TRANSLATIONS = {
       modeList: "✓ リスト",
       modeCalendar: "📅 カレンダー",
       todayBanner: "📅 今日の予定 {count} 件",
+      todaySectionTitle: "今日のカレンダー",
       dayPlaceholder: "{date} の短いメモ・予定...",
       dayEmpty: "この日の予定はまだありません。",
       editPrompt: "タスクを編集：",
@@ -1597,6 +1643,10 @@ const TRANSLATIONS = {
       deleteListConfirm: "「{name}」と中の商品を削除しますか？",
       lastListWarn: "リストは最低1つ必要です。",
       categoryTapHint: "アイコンをタップして売場を変更",
+      shareListBtn: "リストを共有",
+      shareCopied: "リストをコピーしました ✓",
+      shareEmpty: "共有する未購入アイテムがありません。",
+      otherUnitsLabel: "その他の単位",
       defaultLists: { market: "スーパー", books: "本", care: "ケア" },
       categories: {
         produce: "青果",
@@ -1759,6 +1809,9 @@ const TRANSLATIONS = {
       sectionTitle: "データバックアップ",
       sectionHint: "データは端末内にのみ保存され、サーバーへ送信されません。",
       exportBtn: "📥 バックアップ保存",
+      exportExcelBtn: "📊 家計簿をExcel(CSV)出力",
+      exportExcelEmpty: "出力する家計簿データがありません。",
+      csvHeaders: ["日付", "月", "種類", "カテゴリ", "メモ", "支払い", "金額", "通貨", "分割", "固定費"],
       importBtn: "📤 バックアップ復元",
       importConfirm: "このバックアップを読み込み、現在のデータを置き換えますか？",
       importSuccess: "バックアップを復元しました！",
@@ -1842,6 +1895,7 @@ const TRANSLATIONS = {
       modeList: "✓ Lista",
       modeCalendar: "📅 Calendario",
       todayBanner: "📅 Oggi hai {count} note in calendario",
+      todaySectionTitle: "Calendario di oggi",
       dayPlaceholder: "Nota breve o promemoria per il {date}...",
       dayEmpty: "Nessuna voce per questo giorno.",
       editPrompt: "Modifica attività:",
@@ -1886,6 +1940,10 @@ const TRANSLATIONS = {
       deleteListConfirm: "Eliminare la lista \"{name}\" e i suoi articoli?",
       lastListWarn: "Deve rimanere almeno una lista.",
       categoryTapHint: "Tocca l'icona per cambiare reparto",
+      shareListBtn: "Condividi lista",
+      shareCopied: "Lista copiata ✓",
+      shareEmpty: "Nessun articolo da condividere.",
+      otherUnitsLabel: "Altre unità",
       defaultLists: { market: "Spesa", books: "Libri", care: "Cura" },
       categories: {
         produce: "Frutta e Verdura",
@@ -2048,6 +2106,9 @@ const TRANSLATIONS = {
       sectionTitle: "Backup dati",
       sectionHint: "I tuoi dati restano solo sul tuo dispositivo; mai inviati a server esterni.",
       exportBtn: "📥 Scarica backup",
+      exportExcelBtn: "📊 Esporta Budget (CSV)",
+      exportExcelEmpty: "Nessun movimento di budget da esportare.",
+      csvHeaders: ["Data", "Mese", "Tipo", "Categoria", "Nota", "Pagamento", "Importo", "Valuta", "Rata", "Ricorrente"],
       importBtn: "📤 Ripristina backup",
       importConfirm: "Sovrascrivere i dati attuali con il file di backup selezionato?",
       importSuccess: "Backup ripristinato con successo!",

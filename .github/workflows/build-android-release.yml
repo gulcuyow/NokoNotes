@@ -1,0 +1,98 @@
+name: NokoNotes Google Play Release AAB Olustur
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android-release-aab:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Proje dosyalarini al
+        uses: actions/checkout@v4
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Java 21 kur (Android 16 / API 36 icin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Gizli imzalama anahtarini kontrol et
+        run: |
+          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "HATA: GitHub Secrets icinde KEYSTORE_BASE64 tanimli degil!"
+            echo "Settings -> Secrets and variables -> Actions bolumune KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD ekleyin."
+            exit 1
+          fi
+
+      - name: Paketleri yukle
+        run: npm install
+
+      - name: Web dosyalarini hazirla
+        run: npm run prepare:web
+
+      - name: Android projesini olustur ve esitle
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Android 16 (API 36), surum ve manifest denetimini uygula
+        run: npm run configure:android
+
+      - name: Uygulama ikonu ve acilis ekranini yerlestir
+        run: |
+          npx capacitor-assets generate --android \
+            --iconBackgroundColor '#d8e7da' \
+            --iconBackgroundColorDark '#1c1b18' \
+            --splashBackgroundColor '#d8e7da' \
+            --splashBackgroundColorDark '#1c1b18'
+          rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/drawable/ic_launcher_foreground.xml
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          BG_REF="@color/ic_launcher_background"
+          if [ -f "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png" ] || [ -f "android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png" ]; then
+            BG_REF="@mipmap/ic_launcher_background"
+          fi
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="${BG_REF}"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          npx cap sync android
+
+      - name: Android SDK lisanslarini onayla
+        run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: Imzali Google Play AAB dosyasini derle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/nokonotes-upload.jks"
+          export KEYSTORE_PATH="${RUNNER_TEMP}/nokonotes-upload.jks"
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+          rm -f "${RUNNER_TEMP}/nokonotes-upload.jks"
+
+      - name: AAB dosyasini paketle
+        run: cp android/app/build/outputs/bundle/release/app-release.aab nokonotes-release.aab
+
+      - name: Imzali AAB dosyasini indirilebilir olarak yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: nokonotes-google-play-aab
+          path: nokonotes-release.aab
+          retention-days: 30

@@ -4,3 +4,11 @@ android/
 ios/
 .DS_Store
 Thumbs.db
+*.jks
+*.keystore
+*.p12
+keystore.properties
+.env
+.env.*
+*.apk
+*.aab

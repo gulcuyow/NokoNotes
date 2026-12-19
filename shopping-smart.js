@@ -148,9 +148,70 @@ const CATEGORY_KEYWORDS = {
   ],
 };
 
+// Ürün adındaki baş/son boşlukları, çift boşlukları ve Android klavyesinin çift boşlukla koyduğu sondaki noktayı temizler
+function temizleUrunAdi(itemName) {
+  return String(itemName || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[.。,،]+$/g, "")
+    .trim();
+}
+
+// 8 Dilde sık alınan temel market ürünleri (yazarken akıllı öneri için)
+const COMMON_GROCERY_SUGGESTIONS = {
+  tr: [
+    "Süt", "Ekmek", "Yumurta", "Domates", "Salatalık", "Peynir", "Yoğurt",
+    "Tereyağı", "Zeytin", "Muz", "Elma", "Patates", "Soğan", "Limon",
+    "Tavuk", "Makarna", "Pirinç", "Zeytinyağı", "Kahve", "Çay", "Su",
+    "Tuvalet kağıdı", "Kağıt havlu", "Deterjan", "Şampuan", "Diş macunu",
+  ],
+  en: [
+    "Milk", "Bread", "Eggs", "Tomatoes", "Cucumbers", "Cheese", "Yogurt",
+    "Butter", "Bananas", "Apples", "Potatoes", "Onions", "Lemons", "Avocado",
+    "Chicken", "Pasta", "Rice", "Olive oil", "Coffee", "Water",
+    "Toilet paper", "Paper towels", "Laundry detergent", "Shampoo", "Toothpaste",
+  ],
+  "en-GB": [
+    "Milk", "Bread", "Eggs", "Tomatoes", "Cucumber", "Cheese", "Yoghurt",
+    "Butter", "Bananas", "Apples", "Potatoes", "Onions", "Lemons", "Avocado",
+    "Chicken", "Pasta", "Rice", "Olive oil", "Coffee", "Tea", "Water",
+    "Toilet roll", "Kitchen roll", "Laundry detergent", "Shampoo", "Toothpaste",
+  ],
+  it: [
+    "Latte", "Pane", "Uova", "Pomodori", "Mozzarella", "Parmigiano", "Yogurt",
+    "Burro", "Banane", "Mele", "Patate", "Cipolle", "Limoni", "Insalata",
+    "Pollo", "Pasta", "Riso", "Olio d'oliva", "Caffè", "Acqua",
+    "Carta igienica", "Detersivo", "Shampoo", "Dentifricio",
+  ],
+  de: [
+    "Milch", "Brot", "Eier", "Tomaten", "Gurke", "Käse", "Joghurt",
+    "Butter", "Bananen", "Äpfel", "Kartoffeln", "Zwiebeln", "Zitronen",
+    "Hähnchen", "Nudeln", "Reis", "Olivenöl", "Kaffee", "Wasser",
+    "Toilettenpapier", "Waschmittel", "Shampoo", "Zahnpasta",
+  ],
+  fr: [
+    "Lait", "Pain", "Œufs", "Tomates", "Concombre", "Fromage", "Yaourt",
+    "Beurre", "Bananes", "Pommes", "Pommes de terre", "Oignons", "Citrons",
+    "Poulet", "Pâtes", "Riz", "Huile d'olive", "Café", "Eau",
+    "Papier toilette", "Lessive", "Shampooing", "Dentifrice",
+  ],
+  es: [
+    "Leche", "Pan", "Huevos", "Tomates", "Pepino", "Queso", "Yogur",
+    "Mantequilla", "Plátanos", "Manzanas", "Patatas", "Cebollas", "Limones",
+    "Pollo", "Pasta", "Arroz", "Aceite de oliva", "Café", "Agua",
+    "Papel higiénico", "Detergente", "Champú", "Pasta de dientes",
+  ],
+  ja: [
+    "牛乳", "食パン", "卵", "トマト", "きゅうり", "チーズ", "ヨーグルト",
+    "バター", "バナナ", "りんご", "じゃがいも", "玉ねぎ", "鶏肉",
+    "パスタ", "米", "オリーブオイル", "コーヒー", "お茶", "水",
+    "トイレットペーパー", "洗剤", "シャンプー", "歯磨き粉",
+  ],
+};
+
 // Ürün adından en uygun kategoriyi tahmin eder
 function detectShoppingCategory(itemName) {
-  const normalized = (itemName || "").toLocaleLowerCase("tr-TR").trim();
+  const normalized = temizleUrunAdi(itemName).toLocaleLowerCase("tr-TR");
   if (!normalized) return "other";
 
   // Tam kelime eşleşmesine önce bak (ör. "su" kelimesi "sucuk" ile karışmasın!)

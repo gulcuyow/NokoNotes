@@ -4,7 +4,7 @@
    Adım 2: Seçenek A Dönüşen Alt Çubuk, Özel Alışveriş Listeleri & Akıllı Reyon
    ========================================================================== */
 
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "2.0.0";
 const STORAGE_KEY = "listele_beni_veriler_v1";
 const VARSAYILAN_SEKME_SIRASI = ["todo", "shopping", "notes", "budget"];
 const AVATARLAR = [
@@ -94,6 +94,7 @@ const state = {
   selectedListIcon: "🛒",
   editingCategoryItemId: null,
   editingShoppingItemId: null,
+  todayDrawerOpen: true,
 };
 
 state.activeTab = state.data.settings.tabOrder[0] || "todo";
@@ -125,6 +126,9 @@ const todoModeButtons = document.querySelectorAll("[data-todo-mode]");
 const todoListView = document.getElementById("todo-list-view");
 const todoCalendarView = document.getElementById("todo-calendar-view");
 const todoTodayBanner = document.getElementById("todo-today-banner");
+const todoTodayDrawer = document.getElementById("todo-today-drawer");
+const todoTodayList = document.getElementById("todo-today-list");
+const todoOpenCalTodayBtn = document.getElementById("todo-open-cal-today");
 const todoForm = document.getElementById("todo-form");
 const todoInput = document.getElementById("todo-input");
 const todoList = document.getElementById("todo-list");
@@ -147,11 +151,13 @@ const calDayEmpty = document.getElementById("cal-day-empty");
 const activeListIconEl = document.getElementById("active-list-icon");
 const activeListNameEl = document.getElementById("active-list-name");
 const editActiveListBtn = document.getElementById("edit-active-list-btn");
+const shoppingShareBtn = document.getElementById("shopping-share-btn");
 const shoppingShowListsBtn = document.getElementById("shopping-show-lists-btn");
 const shoppingForm = document.getElementById("shopping-form");
 const shoppingNameInput = document.getElementById("shopping-name");
 const shoppingQtyInput = document.getElementById("shopping-qty");
 const shoppingUnitSelect = document.getElementById("shopping-unit");
+const shoppingSuggestionsEl = document.getElementById("shopping-suggestions");
 const shoppingSortBar = document.getElementById("shopping-sort-bar");
 const shoppingArrangeBtn = document.getElementById("shopping-arrange-btn");
 const shoppingAutoSortBtn = document.getElementById("shopping-auto-sort-btn");
@@ -234,6 +240,7 @@ const replaySplashBtn = document.getElementById("replay-splash-btn");
 const tabOrderList = document.getElementById("tab-order-list");
 const resetTabOrderBtn = document.getElementById("reset-tab-order");
 const exportBackupBtn = document.getElementById("export-backup-btn");
+const exportExcelBtn = document.getElementById("export-excel-btn");
 const importBackupBtn = document.getElementById("import-backup-btn");
 const importBackupFile = document.getElementById("import-backup-file");
 const resetAllDataBtn = document.getElementById("reset-all-data-btn");
@@ -508,6 +515,7 @@ function diliUygula() {
   quickLangBtn.title = t(lang, "profile.languageLabel");
   headerAvatarBtn.title = t(lang, "tabs.profile");
   editActiveListBtn.title = t(lang, "shopping.renameListBtn");
+  if (shoppingShareBtn) shoppingShareBtn.title = t(lang, "shopping.shareListBtn");
   shoppingShowListsBtn.textContent = `▾ ${t(lang, "shopping.showListsChip")}`;
 }
 
@@ -804,14 +812,22 @@ function yapilacaklariCiz() {
     return;
   }
 
-  // Bugün takvimde bekleyen kayıt varsa küçük hatırlatıcı göster
+  // Bugün takvimde kayıt varsa ana listede hem özet hem hızlı tik kutuları göster
   const bugun = bugunISO();
-  const bugunSayisi = state.data.todos.filter((g) => g.date === bugun && !g.done).length;
-  if (bugunSayisi > 0) {
+  const bugunKayitlari = state.data.todos.filter((g) => g.date === bugun);
+  const bugunBekleyen = bugunKayitlari.filter((g) => !g.done).length;
+  if (bugunKayitlari.length > 0) {
     todoTodayBanner.hidden = false;
-    todoTodayBanner.textContent = t(lang, "todo.todayBanner", { count: bugunSayisi });
+    const ok = state.todayDrawerOpen ? "▾" : "▸";
+    todoTodayBanner.textContent = `${t(lang, "todo.todayBanner", { count: bugunBekleyen || bugunKayitlari.length })} ${ok}`;
+    if (todoTodayDrawer && todoTodayList) {
+      todoTodayDrawer.hidden = !state.todayDrawerOpen;
+      todoTodayList.innerHTML = "";
+      bugunKayitlari.forEach((g) => todoTodayList.appendChild(gorevKartiOlustur(g)));
+    }
   } else {
     todoTodayBanner.hidden = true;
+    if (todoTodayDrawer) todoTodayDrawer.hidden = true;
   }
 
   const arama = kucukHarf(state.searchQuery);
@@ -924,17 +940,166 @@ function alisverisPlaceholder(liste, lang) {
 
 function birimSeciciyiDoldur(selectEl, lang, seciliBirim) {
   if (!selectEl) return;
-  const kodlar = getShoppingUnitCodes(lang);
+  const gruplar = getShoppingUnitGroups(lang);
+  const tumKodlar = [...gruplar.primary, ...gruplar.secondary];
   const mevcutDeger = seciliBirim || selectEl.value || "pcs";
-  const gecerliBirim = kodlar.includes(mevcutDeger) ? mevcutDeger : "pcs";
+  const gecerliBirim = tumKodlar.includes(mevcutDeger) ? mevcutDeger : "pcs";
   selectEl.innerHTML = "";
-  kodlar.forEach((kod) => {
+
+  gruplar.primary.forEach((kod) => {
     const opt = document.createElement("option");
     opt.value = kod;
     opt.textContent = t(lang, `shopping.units.${kod}`);
     selectEl.appendChild(opt);
   });
+
+  if (gruplar.secondary.length > 0) {
+    const grp = document.createElement("optgroup");
+    grp.label = t(lang, "shopping.otherUnitsLabel");
+    gruplar.secondary.forEach((kod) => {
+      const opt = document.createElement("option");
+      opt.value = kod;
+      opt.textContent = t(lang, `shopping.units.${kod}`);
+      grp.appendChild(opt);
+    });
+    selectEl.appendChild(grp);
+  }
+
   selectEl.value = gecerliBirim;
+}
+
+function alisverisOnerileriniGuncelle(zorlaGoster = false) {
+  if (!shoppingSuggestionsEl) return;
+  const lang = aktifDil();
+  const liste = aktifAlisverisListesi();
+  const aranan = kucukHarf(shoppingNameInput.value);
+
+  if (!aranan && !zorlaGoster) {
+    shoppingSuggestionsEl.hidden = true;
+    shoppingSuggestionsEl.innerHTML = "";
+    return;
+  }
+
+  // Kullanıcının daha önce eklediği ürünler + (market modunda) temel ürünler
+  const havuz = [];
+  const gorulen = new Set();
+  const ekle = (ad) => {
+    const temiz = temizleUrunAdi(ad);
+    if (!temiz) return;
+    const anahtar = kucukHarf(temiz);
+    if (gorulen.has(anahtar)) return;
+    gorulen.add(anahtar);
+    havuz.push(temiz);
+  };
+
+  state.data.shopping
+    .filter((s) => s.listId === liste.id)
+    .forEach((s) => ekle(s.name));
+
+  if (liste.groceryMode) {
+    const ortak = COMMON_GROCERY_SUGGESTIONS[lang] || COMMON_GROCERY_SUGGESTIONS.tr;
+    ortak.forEach(ekle);
+  }
+
+  const eslesen = havuz
+    .filter((ad) => {
+      const k = kucukHarf(ad);
+      if (!aranan) return true;
+      return k.includes(aranan) && k !== aranan;
+    })
+    .slice(0, 6);
+
+  shoppingSuggestionsEl.innerHTML = "";
+  if (eslesen.length === 0) {
+    shoppingSuggestionsEl.hidden = true;
+    return;
+  }
+
+  eslesen.forEach((ad) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "shop-suggest-chip";
+    const meta = liste.groceryMode ? getCategoryMeta(detectShoppingCategory(ad)) : null;
+    chip.textContent = meta && meta.id !== "other" ? `${meta.icon} ${ad}` : ad;
+    chip.addEventListener("mousedown", (e) => {
+      e.preventDefault(); // Input focus kaybolmasın
+      shoppingNameInput.value = ad;
+      shoppingSuggestionsEl.hidden = true;
+      shoppingNameInput.focus();
+    });
+    shoppingSuggestionsEl.appendChild(chip);
+  });
+  shoppingSuggestionsEl.hidden = false;
+}
+
+async function alisverisListesiniPaylas() {
+  const lang = aktifDil();
+  const liste = aktifAlisverisListesi();
+  const marketModu = Boolean(liste.groceryMode);
+  const alinacaklar = state.data.shopping.filter((s) => s.listId === liste.id && !s.bought);
+
+  if (alinacaklar.length === 0) {
+    await pastelAlert({
+      title: listeGorunenAdi(liste),
+      message: t(lang, "shopping.shareEmpty"),
+    });
+    return;
+  }
+
+  const satirlar = [`${liste.icon || "🛒"} ${listeGorunenAdi(liste)} (${APP_BRAND_NAME})`];
+  const gruplu = marketModu && Boolean(liste.grouped || liste.autoGroup);
+
+  const satirYaz = (u) => {
+    const mik = marketModu ? alisverisMiktarMetni(u, lang) : "";
+    return mik ? `☐ ${u.name} (${mik})` : `☐ ${u.name}`;
+  };
+
+  if (gruplu) {
+    SHOPPING_CATEGORIES.forEach((cat) => {
+      const grp = alinacaklar.filter((u) => (u.category || "other") === cat.id);
+      if (grp.length === 0) return;
+      satirlar.push("");
+      satirlar.push(`${cat.icon} ${t(lang, `shopping.categories.${cat.id}`)}`);
+      grp.forEach((u) => satirlar.push(satirYaz(u)));
+    });
+  } else {
+    satirlar.push("");
+    alinacaklar.forEach((u) => satirlar.push(satirYaz(u)));
+  }
+
+  const metin = satirlar.join("\n");
+  const cap = window.Capacitor;
+  if (cap?.isNativePlatform?.() && cap.Plugins?.Share) {
+    try {
+      await cap.Plugins.Share.share({
+        title: listeGorunenAdi(liste),
+        text: metin,
+      });
+      return;
+    } catch (_) {}
+  }
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: listeGorunenAdi(liste), text: metin });
+      return;
+    } catch (_) {}
+  }
+
+  try {
+    await navigator.clipboard.writeText(metin);
+  } catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = metin;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  await pastelAlert({
+    title: listeGorunenAdi(liste),
+    message: t(lang, "shopping.shareCopied"),
+  });
 }
 
 function alisverisMiktarMetni(urun, lang) {
@@ -1581,11 +1746,18 @@ todoModeButtons.forEach((btn) => {
 });
 
 todoTodayBanner.addEventListener("click", () => {
-  state.todoMode = "calendar";
-  state.calSelectedDate = bugunISO();
-  state.calMonthKey = simdikiAyAnahtari();
+  state.todayDrawerOpen = !state.todayDrawerOpen;
   yapilacaklariCiz();
 });
+
+if (todoOpenCalTodayBtn) {
+  todoOpenCalTodayBtn.addEventListener("click", () => {
+    state.todoMode = "calendar";
+    state.calSelectedDate = bugunISO();
+    state.calMonthKey = simdikiAyAnahtari();
+    yapilacaklariCiz();
+  });
+}
 
 calPrevBtn.addEventListener("click", () => {
   state.calMonthKey = ayEkle(state.calMonthKey, -1);
@@ -1674,19 +1846,32 @@ shoppingAutoSortBtn.addEventListener("click", () => {
 });
 
 // Ürün adı kutusunda Enter'a tek basışta doğrudan ekle (WhatsApp mesajı hızında!)
+shoppingNameInput.addEventListener("input", () => alisverisOnerileriniGuncelle(false));
+shoppingNameInput.addEventListener("focus", () => {
+  if (shoppingNameInput.value.trim()) alisverisOnerileriniGuncelle(false);
+});
+shoppingNameInput.addEventListener("blur", () => {
+  setTimeout(() => {
+    if (shoppingSuggestionsEl) shoppingSuggestionsEl.hidden = true;
+  }, 150);
+});
 shoppingNameInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.isComposing) {
     event.preventDefault();
-    if (shoppingNameInput.value.trim()) {
+    if (temizleUrunAdi(shoppingNameInput.value)) {
       shoppingForm.requestSubmit();
     }
   }
 });
 
+if (shoppingShareBtn) {
+  shoppingShareBtn.addEventListener("click", alisverisListesiniPaylas);
+}
+
 shoppingForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const lang = aktifDil();
-  const urunAdi = shoppingNameInput.value.trim();
+  const urunAdi = temizleUrunAdi(shoppingNameInput.value);
   const liste = aktifAlisverisListesi();
   if (!urunAdi) return;
 
@@ -1695,12 +1880,12 @@ shoppingForm.addEventListener("submit", (event) => {
     const sayi = girilen > 0 ? Math.round(girilen * 100) / 100 : 1;
     const birim = shoppingUnitSelect?.value || "pcs";
 
-    // Aynı listede alınmamış aynı ürün ve aynı birim zaten varsa miktarı otomatik topla!
+    // Aynı listede alınmamış aynı [Ad, Birim] zaten varsa miktarı otomatik topla!
     const ayniUrun = state.data.shopping.find(
       (s) =>
         s.listId === liste.id &&
         !s.bought &&
-        kucukHarf(s.name) === kucukHarf(urunAdi) &&
+        kucukHarf(temizleUrunAdi(s.name)) === kucukHarf(urunAdi) &&
         ((s.qtyUnit || "pcs") === birim)
     );
 
@@ -1708,6 +1893,7 @@ shoppingForm.addEventListener("submit", (event) => {
       const eskiSayi = typeof ayniUrun.qtyVal === "number" && ayniUrun.qtyVal > 0
         ? ayniUrun.qtyVal
         : (parseFloat(String(ayniUrun.qty || "").replace(",", ".")) || 1);
+      ayniUrun.name = urunAdi;
       ayniUrun.qtyVal = Math.round((eskiSayi + sayi) * 100) / 100;
       ayniUrun.qtyUnit = birim;
       ayniUrun.qty = alisverisMiktarMetni(ayniUrun, lang);
@@ -1739,6 +1925,7 @@ shoppingForm.addEventListener("submit", (event) => {
   shoppingNameInput.value = "";
   shoppingQtyInput.value = "";
   if (shoppingUnitSelect) shoppingUnitSelect.value = "pcs";
+  if (shoppingSuggestionsEl) shoppingSuggestionsEl.hidden = true;
   shoppingNameInput.focus();
   akilliSiralamaUygula("shopping");
   ekraniGuncelle();
@@ -1844,11 +2031,12 @@ closeShoppingEditModalBtn.addEventListener("click", alisverisDuzenlePenceresiniK
 cancelShoppingEditBtn.addEventListener("click", alisverisDuzenlePenceresiniKapat);
 shoppingEditForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  const lang = aktifDil();
   const urun = state.data.shopping.find((s) => s.id === state.editingShoppingItemId);
-  const yeniAd = shoppingEditNameInput.value.trim();
+  const yeniAd = temizleUrunAdi(shoppingEditNameInput.value);
   if (!urun || !yeniAd) return;
 
-  const adDegisti = kucukHarf(urun.name) !== kucukHarf(yeniAd);
+  const adDegisti = kucukHarf(temizleUrunAdi(urun.name)) !== kucukHarf(yeniAd);
   urun.name = yeniAd;
   if (adDegisti) {
     urun.category = detectShoppingCategory(yeniAd);
@@ -1859,7 +2047,28 @@ shoppingEditForm.addEventListener("submit", (event) => {
     const girilen = parseFloat(String(shoppingEditQtyInput.value).replace(",", "."));
     urun.qtyVal = girilen > 0 ? Math.round(girilen * 100) / 100 : 1;
     urun.qtyUnit = shoppingEditUnitSelect.value || "pcs";
-    urun.qty = alisverisMiktarMetni(urun, aktifDil());
+    urun.qty = alisverisMiktarMetni(urun, lang);
+
+    // Düzenleme sonrası aynı listede aynı [Ad, Birim] olan başka bir alınmamış ürün varsa birleştir!
+    if (!urun.bought) {
+      const eslesen = state.data.shopping.find(
+        (s) =>
+          s.id !== urun.id &&
+          s.listId === urun.listId &&
+          !s.bought &&
+          kucukHarf(temizleUrunAdi(s.name)) === kucukHarf(urun.name) &&
+          ((s.qtyUnit || "pcs") === urun.qtyUnit)
+      );
+      if (eslesen) {
+        const digerVal = typeof eslesen.qtyVal === "number" && eslesen.qtyVal > 0
+          ? eslesen.qtyVal
+          : (parseFloat(String(eslesen.qty || "").replace(",", ".")) || 1);
+        eslesen.qtyVal = Math.round((digerVal + urun.qtyVal) * 100) / 100;
+        eslesen.qtyUnit = urun.qtyUnit;
+        eslesen.qty = alisverisMiktarMetni(eslesen, lang);
+        state.data.shopping = state.data.shopping.filter((s) => s.id !== urun.id);
+      }
+    }
   }
 
   alisverisDuzenlePenceresiniKapat();
@@ -2048,6 +2257,84 @@ importBackupBtn.addEventListener("click", () => {
   importBackupFile.value = "";
   importBackupFile.click();
 });
+
+if (exportExcelBtn) {
+  exportExcelBtn.addEventListener("click", async () => {
+    const lang = aktifDil();
+    const txs = state.data.budget?.transactions || [];
+    if (txs.length === 0) {
+      await pastelAlert({
+        title: t(lang, "backup.sectionTitle"),
+        message: t(lang, "backup.exportExcelEmpty"),
+      });
+      return;
+    }
+
+    const ayirici = ["tr", "it", "de", "fr", "es"].includes(lang) ? ";" : ",";
+    const hucre = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const basliklar = t(lang, "backup.csvHeaders");
+    const paraKod = aktifParaBirimi().code;
+
+    const satirlar = [
+      (Array.isArray(basliklar) ? basliklar : ["Date", "Month", "Type", "Category", "Note", "Payment", "Amount", "Currency", "Installment", "Recurring"])
+        .map(hucre)
+        .join(ayirici),
+    ];
+
+    const sirali = [...txs].sort((a, b) => (a.dateISO || a.monthKey || "").localeCompare(b.dateISO || b.monthKey || ""));
+    sirali.forEach((tx) => {
+      const catInfo = kategoriBilgisi(tx.category, tx.type);
+      const turLabel = tx.type === "income" ? t(lang, "budget.typeIncome") : t(lang, "budget.typeExpense");
+      const odemeLabel = tx.type === "income"
+        ? "-"
+        : (tx.payment === "card" ? t(lang, "budget.filterCard") : t(lang, "budget.filterCash"));
+      const tutarStr = ayirici === ";" ? String(tx.amount ?? 0).replace(".", ",") : String(tx.amount ?? 0);
+      const taksitStr = tx.installmentTotal > 1 ? `${tx.installmentIndex}/${tx.installmentTotal}` : "-";
+      const sabitStr = tx.recurring ? "✓" : "";
+
+      satirlar.push([
+        tx.dateISO || tx.monthKey || "",
+        tx.monthKey || "",
+        turLabel,
+        catInfo.name,
+        tx.note || "",
+        odemeLabel,
+        tutarStr,
+        paraKod,
+        taksitStr,
+        sabitStr,
+      ].map(hucre).join(ayirici));
+    });
+
+    const csvMetin = "\uFEFF" + satirlar.join("\r\n");
+    const tarih = new Date().toISOString().slice(0, 10);
+    const dosyaAdi = `nokonotes-budget-${tarih}.csv`;
+
+    const cap = window.Capacitor;
+    if (cap?.isNativePlatform?.() && cap.Plugins?.Filesystem && cap.Plugins?.Share) {
+      try {
+        const yazilan = await cap.Plugins.Filesystem.writeFile({
+          path: dosyaAdi,
+          data: csvMetin,
+          directory: "CACHE",
+          encoding: "utf8",
+        });
+        await cap.Plugins.Share.share({ title: dosyaAdi, url: yazilan.uri });
+        return;
+      } catch (_) {}
+    }
+
+    const blob = new Blob([csvMetin], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = dosyaAdi;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+}
 
 importBackupFile.addEventListener("change", (event) => {
   const file = event.target.files?.[0];

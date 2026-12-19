@@ -1,4 +1,4 @@
-name: Android APK Olustur
+name: NokoNotes Android APK Olustur
 
 on:
   push:
@@ -13,16 +13,16 @@ jobs:
       - name: Proje dosyalarini al
         uses: actions/checkout@v4
 
-      - name: Node.js 20 kur
+      - name: Node.js 22 kur
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
-      - name: Java 17 kur (Android derleyici icin)
+      - name: Java 21 kur (Android 16 / API 36 icin)
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
-          java-version: "17"
+          java-version: "21"
 
       - name: Paketleri yukle
         run: npm install
@@ -36,6 +36,9 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Android 16 (API 36) ve guvenlik denetimini uygula
+        run: npm run configure:android
 
       - name: Uygulama ikonu ve acilis ekranini yerlestir
         run: |
@@ -61,18 +64,21 @@ jobs:
           cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           npx cap sync android
 
-      - name: Android APK dosyasini derle
+      - name: Android SDK lisanslarini onayla
+        run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: NokoNotes APK dosyasini derle
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: APK dosyasini hazirla
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk listele-beni.apk
+      - name: APK dosyasini paketle
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk nokonotes.apk
 
       - name: APK dosyasini indirilebilir olarak yukle
         uses: actions/upload-artifact@v4
         with:
-          name: listele-beni-android-apk
-          path: listele-beni.apk
+          name: nokonotes-android-apk
+          path: nokonotes.apk
           retention-days: 30

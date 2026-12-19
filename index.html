@@ -14,14 +14,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <title>NokoNotes — Not, Liste ve Bütçe</title>
 
-  <!-- Türkçe, Latin ve Japonca karakterlerle uyumlu yazı tipi -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap"
-    rel="stylesheet"
-  />
-
+  <!-- %100 çevrimdışı yerel tasarım (dış ağ / Google Fonts çağrısı yok) -->
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-theme="day">
@@ -116,8 +109,15 @@
 
         <!-- GÖRÜNÜM A: GENEL LİSTE -->
         <div id="todo-list-view">
-          <!-- Bugün takvimde kayıt varsa görünen küçük hatırlatıcı -->
+          <!-- Bugün takvimde kayıt varsa görünen küçük hatırlatıcı + açılır özet -->
           <button type="button" id="todo-today-banner" class="today-banner" hidden></button>
+          <div id="todo-today-drawer" class="today-drawer" hidden>
+            <div class="today-drawer-head">
+              <strong data-i18n="todo.todaySectionTitle">Bugünün Takvim İşleri</strong>
+              <button type="button" id="todo-open-cal-today" class="btn-text" data-i18n="todo.modeCalendar">📅 Takvim</button>
+            </div>
+            <ul id="todo-today-list" class="item-list today-drawer-list"></ul>
+          </div>
 
           <form id="todo-form" class="composer-card composer-todo">
             <input
@@ -192,6 +192,7 @@
             <span id="active-list-icon" class="active-list-icon">🛒</span>
             <h2 id="active-list-name" class="active-list-name">Market</h2>
             <button type="button" id="edit-active-list-btn" class="mini-icon-btn" title="Edit list">✎</button>
+            <button type="button" id="shopping-share-btn" class="mini-icon-btn" title="Share list">📤</button>
           </div>
           <button type="button" id="shopping-show-lists-btn" class="mini-chip-btn" hidden></button>
         </div>
@@ -223,6 +224,8 @@
               <select id="shopping-unit" class="text-input unit-select" aria-label="Unit"></select>
             </div>
           </div>
+          <!-- Yazarken beliren tek dokunuşlu akıllı ürün önerileri -->
+          <div id="shopping-suggestions" class="shopping-suggestions" hidden role="listbox"></div>
           <button type="submit" class="btn-primary btn-shopping" data-i18n="shopping.addBtn">
             Listeye Ekle
           </button>
@@ -375,7 +378,7 @@
               <button type="button" class="seg-btn" data-tx-type="income" data-i18n="budget.typeIncome">Gelir</button>
             </div>
 
-            <div class="tx-inputs-row">
+            <div class="tx-top-row">
               <input
                 type="number"
                 step="any"
@@ -386,23 +389,25 @@
                 placeholder="Tutar"
                 required
               />
-              <input
-                type="text"
-                id="tx-note-input"
-                class="text-input"
-                list="budget-note-suggestions"
-                data-i18n-placeholder="budget.notePlaceholder"
-                maxlength="60"
-                autocomplete="off"
-              />
-              <datalist id="budget-note-suggestions"></datalist>
+              <input type="date" id="tx-date-input" class="text-input tx-date-field" />
             </div>
 
-            <!-- İşlem tarihi (varsayılan bu ayın günü; geçmiş gün de seçilebilir) -->
-            <input type="date" id="tx-date-input" class="text-input tx-date-field" />
+            <input
+              type="text"
+              id="tx-note-input"
+              class="text-input tx-note-full"
+              list="budget-note-suggestions"
+              data-i18n-placeholder="budget.notePlaceholder"
+              maxlength="80"
+              autocomplete="off"
+            />
+            <datalist id="budget-note-suggestions"></datalist>
 
-            <!-- Yatay kaydırılabilir kategori seçici (+ Yeni eklenebilir) -->
-            <div id="tx-category-row" class="cat-scroll-row"></div>
+            <!-- Sade tek satır Kategori seçici + Yeni kategori ekleme -->
+            <div class="tx-category-bar">
+              <select id="tx-category-select" class="text-input tx-category-select" aria-label="Category"></select>
+              <button type="button" id="tx-add-cat-btn" class="cat-pill is-add-cat" data-i18n="budget.addCatBtn">+ Yeni</button>
+            </div>
 
             <!-- Sadece Gider seçiliyken görünen ödeme, taksit ve sabit gider alanı -->
             <div id="tx-expense-only" class="tx-expense-only">
@@ -581,13 +586,16 @@
               </button>
               <input type="file" id="import-backup-file" accept=".json,application/json" hidden />
             </div>
+            <button type="button" id="export-excel-btn" class="backup-btn export-excel-btn" data-i18n="backup.exportExcelBtn">
+              📊 Bütçeyi Excel (CSV) İndir
+            </button>
             <button type="button" id="reset-all-data-btn" class="btn-danger reset-all-btn" data-i18n="backup.resetAllBtn">
               🗑️ Tüm Verileri Sıfırla
             </button>
           </div>
 
           <!-- Uygulama Sürüm Bilgisi -->
-          <p class="app-version-footer" id="app-version-footer">NokoNotes · v1.2.0</p>
+          <p class="app-version-footer" id="app-version-footer">NokoNotes · v2.0.0</p>
         </div>
       </section>
     </main>

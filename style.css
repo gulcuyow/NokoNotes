@@ -323,7 +323,7 @@
 }
 
 body {
-  font-family: "Nunito", "Hiragino Sans", "Yu Gothic UI", "Segoe UI", system-ui, sans-serif;
+  font-family: "SF Pro Rounded", "Segoe UI Variable", "Segoe UI", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", system-ui, -apple-system, sans-serif;
   color: var(--text-main);
   background-color: var(--bg-desk);
   background-image: radial-gradient(var(--desk-dot) 1.2px, transparent 1.2px);
@@ -642,6 +642,92 @@ button {
 .edit-item-btn:hover {
   background: var(--bg-subtle);
   color: var(--text-main);
+}
+
+/* Alışveriş akıllı öneri çubuğu (yazarken tek dokunuşla seç) */
+.shopping-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.shopping-suggestions[hidden] {
+  display: none;
+}
+
+.shop-suggest-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--pastel-mint-border);
+  color: var(--text-main);
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.shop-suggest-chip:hover {
+  background: var(--pastel-mint);
+  color: var(--accent-mint);
+}
+
+/* Ana listede açılır "Bugünün Takvim İşleri" kartı */
+.today-drawer {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--pastel-lilac-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.today-drawer[hidden] {
+  display: none;
+}
+
+.today-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--accent-lilac);
+}
+
+.today-drawer-list {
+  gap: 6px;
+}
+
+/* Bütçe sadeleştirilmiş 3 satırlı form düzeni */
+.tx-top-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tx-note-full {
+  width: 100%;
+}
+
+.tx-category-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tx-category-select {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  background-color: var(--bg-surface);
+  padding: 10px 12px;
+}
+
+.export-excel-btn {
+  width: 100%;
+  margin-top: 8px;
 }
 
 .text-input {
