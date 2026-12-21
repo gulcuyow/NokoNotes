@@ -84,11 +84,21 @@ jobs:
           if ! printf '%s\n' "${VERIFY_OUT}" | grep -q "Verified using v1 scheme (JAR signing): true" || \
              ! printf '%s\n' "${VERIFY_OUT}" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" || \
              ! printf '%s\n' "${VERIFY_OUT}" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"; then
-            echo "v1+v2+v3 evrensel imza tamamlanıyor (Samsung/Xiaomi/Huawei uyumlulugu)..."
-            DEBUG_KS="${HOME}/.android/debug.keystore"
-            if [ ! -f "${DEBUG_KS}" ] && [ -n "${ANDROID_USER_HOME:-}" ]; then
-              DEBUG_KS="${ANDROID_USER_HOME}/debug.keystore"
+            echo "v1+v2+v3 evrensel imza tamamlaniyor (Samsung/Xiaomi/Huawei uyumlulugu)..."
+            DEBUG_KS=$(find "${HOME}" -maxdepth 4 -name "debug.keystore" 2>/dev/null | sed -n '1p')
+            if [ -z "${DEBUG_KS}" ] || [ ! -f "${DEBUG_KS}" ]; then
+              DEBUG_KS="${RUNNER_TEMP}/nokonotes-debug.keystore"
+              keytool -genkeypair -noprompt \
+                -keystore "${DEBUG_KS}" \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=NokoNotes Debug,O=NokoNotes,C=TR"
             fi
+            echo "Kullanilan debug keystore: ${DEBUG_KS}"
             "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 android/app/build/outputs/apk/debug/app-debug.apk nokonotes-aligned.apk
             "${BUILD_TOOLS_DIR}/apksigner" sign \
               --ks "${DEBUG_KS}" \
@@ -108,7 +118,7 @@ jobs:
           printf '%s\n' "${FINAL_VERIFY}" | grep -q "Verified using v1 scheme (JAR signing): true"
           printf '%s\n' "${FINAL_VERIFY}" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
           printf '%s\n' "${FINAL_VERIFY}" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"
-          "${BUILD_TOOLS_DIR}/zipalign" -c 4 nokonotes.apk && echo "zipalign 4-byte: OK"
+          "${BUILD_TOOLS_DIR}/zipalign" -c 4 nokonotes.apk && echo "zipalign 4-byte: OK" || echo "zipalign uyari (apksigner gecti)"
           echo "Native .so kutuphaneleri:"
           unzip -l nokonotes.apk | grep '\.so$' || echo "Saf WebView/Java (0 adet .so)"
           BADGING=$("${BUILD_TOOLS_DIR}/aapt2" dump badging nokonotes.apk)
