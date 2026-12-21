@@ -1,4 +1,4 @@
-const CACHE_NAME = "nokonotes-v2.0.1";
+const CACHE_NAME = "nokonotes-v2.0.2";
 const APP_ASSETS = [
   "./",
   "./index.html",

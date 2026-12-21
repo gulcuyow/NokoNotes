@@ -3,8 +3,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const versionName = pkg.version || '2.0.1';
-const versionCode = Number(pkg.versionCode) || 3;
+const versionName = pkg.version || '2.0.2';
+const versionCode = Number(pkg.versionCode) || 4;
 const shouldConfigureReleaseSigning =
   Boolean(process.env.KEYSTORE_PATH) || process.env.CONFIGURE_RELEASE_SIGNING === 'true';
 
@@ -35,16 +35,16 @@ if (fs.existsSync(gradlePropsPath)) {
   console.log('gradle.properties -> android.injected.testOnly=false dogrulandi');
 }
 
-// 2. android/app/build.gradle — versionCode, versionName ve yalnizca release build'de signingConfigs
+// 2. android/app/build.gradle — versionCode, versionName ve evrensel v1+v2+v3 imza uyumlulugu
 const appGradlePath = path.join(androidDir, 'app', 'build.gradle');
 if (fs.existsSync(appGradlePath)) {
   let gradle = fs.readFileSync(appGradlePath, 'utf8');
   gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
   gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${versionName}"`);
 
-  if (shouldConfigureReleaseSigning && !gradle.includes('KEYSTORE_PATH')) {
-    const signingBlock = `
-    signingConfigs {
+  if (!gradle.includes('enableV1Signing')) {
+    const releaseSigningPart = shouldConfigureReleaseSigning
+      ? `
         release {
             def ksPath = System.getenv("KEYSTORE_PATH")
             if (ksPath) {
@@ -52,21 +52,35 @@ if (fs.existsSync(appGradlePath)) {
                 storePassword System.getenv("KEYSTORE_PASSWORD")
                 keyAlias System.getenv("KEY_ALIAS")
                 keyPassword System.getenv("KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
-        }
+        }`
+      : '';
+
+    const signingBlock = `
+    signingConfigs {
+        debug {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }${releaseSigningPart}
     }
     buildTypes {`;
     gradle = gradle.replace(/buildTypes\s*\{/, signingBlock);
 
-    gradle = gradle.replace(
-      /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
-      `$1\n            if (System.getenv("KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }`
-    );
+    if (shouldConfigureReleaseSigning) {
+      gradle = gradle.replace(
+        /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+        `$1\n            if (System.getenv("KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }`
+      );
+    }
   }
 
   fs.writeFileSync(appGradlePath, gradle, 'utf8');
   console.log(
-    `app/build.gradle -> versionCode=${versionCode}, versionName=${versionName}, releaseSigning=${shouldConfigureReleaseSigning}`
+    `app/build.gradle -> versionCode=${versionCode}, versionName=${versionName}, v1+v2+v3 imza aktif, releaseSigning=${shouldConfigureReleaseSigning}`
   );
 }
 
