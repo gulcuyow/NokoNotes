@@ -3,8 +3,10 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const versionName = pkg.version || '2.0.0';
-const versionCode = Number(pkg.versionCode) || 2;
+const versionName = pkg.version || '2.0.1';
+const versionCode = Number(pkg.versionCode) || 3;
+const shouldConfigureReleaseSigning =
+  Boolean(process.env.KEYSTORE_PATH) || process.env.CONFIGURE_RELEASE_SIGNING === 'true';
 
 const androidDir = path.join(ROOT, 'android');
 if (!fs.existsSync(androidDir)) {
@@ -22,14 +24,25 @@ if (fs.existsSync(varsPath)) {
   console.log('variables.gradle -> minSdk=24, compileSdk=36, targetSdk=36');
 }
 
-// 2. android/app/build.gradle — versionCode, versionName ve ortam degiskenli release signingConfigs
+// 1b. gradle.properties — testOnly bayragini acikca kapat (Android 13+ / Samsung One UI APK kurulum uyumlulugu)
+const gradlePropsPath = path.join(androidDir, 'gradle.properties');
+if (fs.existsSync(gradlePropsPath)) {
+  let props = fs.readFileSync(gradlePropsPath, 'utf8');
+  if (!props.includes('android.injected.testOnly')) {
+    props = props.trimEnd() + '\nandroid.injected.testOnly=false\n';
+    fs.writeFileSync(gradlePropsPath, props, 'utf8');
+  }
+  console.log('gradle.properties -> android.injected.testOnly=false dogrulandi');
+}
+
+// 2. android/app/build.gradle — versionCode, versionName ve yalnizca release build'de signingConfigs
 const appGradlePath = path.join(androidDir, 'app', 'build.gradle');
 if (fs.existsSync(appGradlePath)) {
   let gradle = fs.readFileSync(appGradlePath, 'utf8');
   gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
   gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${versionName}"`);
 
-  if (!gradle.includes('KEYSTORE_PATH')) {
+  if (shouldConfigureReleaseSigning && !gradle.includes('KEYSTORE_PATH')) {
     const signingBlock = `
     signingConfigs {
         release {
@@ -46,13 +59,15 @@ if (fs.existsSync(appGradlePath)) {
     gradle = gradle.replace(/buildTypes\s*\{/, signingBlock);
 
     gradle = gradle.replace(
-      /release\s*\{/,
-      `release {\n            if (System.getenv("KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }`
+      /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+      `$1\n            if (System.getenv("KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }`
     );
   }
 
   fs.writeFileSync(appGradlePath, gradle, 'utf8');
-  console.log(`app/build.gradle -> versionCode=${versionCode}, versionName=${versionName}, release signing hazir`);
+  console.log(
+    `app/build.gradle -> versionCode=${versionCode}, versionName=${versionName}, releaseSigning=${shouldConfigureReleaseSigning}`
+  );
 }
 
 // 3. proguard-rules.pro — Capacitor pluginleri icin guvenli R8/ProGuard kurallari
@@ -80,8 +95,8 @@ if (fs.existsSync(manifestPath)) {
 
   if (!manifest.includes('xmlns:tools=')) {
     manifest = manifest.replace(
-      '<manifest ',
-      '<manifest xmlns:tools="http://schemas.android.com/tools" '
+      /<manifest(\s)/,
+      '<manifest xmlns:tools="http://schemas.android.com/tools"$1'
     );
   }
 
