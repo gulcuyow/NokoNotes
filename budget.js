@@ -1153,6 +1153,9 @@ async function islemEkle(event) {
     });
   }
 
+  const hedefAyFarkli = monthKey !== budgetUI.selectedMonthKey;
+  const hedefAyAdi = hedefAyFarkli ? ayEtiketi(monthKey) : "";
+
   amountInput.value = "";
   noteInput.value = "";
   vaultAmtInput.value = "";
@@ -1162,25 +1165,46 @@ async function islemEkle(event) {
 
   akilliSiralamaUygula("budget");
   ekraniGuncelle();
+
+  if (hedefAyFarkli) {
+    await pastelAlert({
+      title: t(lang, "tabs.budget"),
+      message: t(lang, "budget.addedToOtherMonth", { month: hedefAyAdi }),
+    });
+  }
 }
 
 async function islemSil(tx) {
   const lang = aktifDil();
   if (tx.installmentGroupId && tx.installmentTotal > 1) {
-    const tumunuSil = await pastelConfirm({
+    const secim = await pastelChoice({
       title: t(lang, "common.deleteBtn"),
       message: t(lang, "budget.deleteInstallmentConfirm", { total: tx.installmentTotal }),
+      options: [
+        { label: t(lang, "budget.deleteInstallmentAllBtn"), value: "all", variant: "danger" },
+        { label: t(lang, "budget.deleteInstallmentSingleBtn"), value: "single", variant: "secondary" },
+        { label: t(lang, "common.cancelBtn"), value: null, variant: "ghost" },
+      ],
     });
-    if (tumunuSil) {
+    if (!secim) return;
+    if (secim === "all") {
       state.data.budget.transactions = state.data.budget.transactions.filter(
         (item) => item.installmentGroupId !== tx.installmentGroupId
       );
-    } else {
+    } else if (secim === "single") {
       state.data.budget.transactions = state.data.budget.transactions.filter(
         (item) => item.id !== tx.id
       );
     }
   } else {
+    // Devir kaydı siliniyorsa kaynak ayın devredilen tutarını geri iade et (M-09)
+    if (tx.category === "carryover" && tx.carryoverFromMonth && state.data.budget.months[tx.carryoverFromMonth]) {
+      const kaynakMeta = state.data.budget.months[tx.carryoverFromMonth];
+      kaynakMeta.savedOut = Math.max(
+        0,
+        Math.round(((Number(kaynakMeta.savedOut) || 0) - (Number(tx.amount) || 0)) * 100) / 100
+      );
+    }
     state.data.budget.transactions = state.data.budget.transactions.filter(
       (item) => item.id !== tx.id
     );
@@ -1252,6 +1276,14 @@ async function sonrakiAyaDevret() {
   const tutar = parseFloat(String(giris).replace(",", "."));
   if (!tutar || tutar <= 0) return;
 
+  if (tutar > s.cashInHand + 0.001) {
+    await pastelAlert({
+      title: t(lang, "budget.carryOverBtn"),
+      message: t(lang, "budget.carryOverExceedsWarning", { cash: paraFormatla(s.cashInHand) }),
+    });
+    return;
+  }
+
   ayiGarantile(nextKey);
   const meta = ayiGarantile(budgetUI.selectedMonthKey);
   meta.savedOut = Math.round(((meta.savedOut || 0) + tutar) * 100) / 100;
@@ -1264,6 +1296,7 @@ async function sonrakiAyaDevret() {
     type: "income",
     amount: Math.round(tutar * 100) / 100,
     category: "carryover",
+    carryoverFromMonth: budgetUI.selectedMonthKey,
     note: ayEtiketi(budgetUI.selectedMonthKey, true),
     payment: "cash",
     recurring: false,

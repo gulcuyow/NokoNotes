@@ -192,9 +192,11 @@
             <span id="active-list-icon" class="active-list-icon">🛒</span>
             <h2 id="active-list-name" class="active-list-name">Market</h2>
             <button type="button" id="edit-active-list-btn" class="mini-icon-btn" title="Edit list">✎</button>
-            <button type="button" id="shopping-share-btn" class="mini-icon-btn" title="Share list">📤</button>
           </div>
-          <button type="button" id="shopping-show-lists-btn" class="mini-chip-btn" hidden></button>
+          <div class="shopping-header-actions">
+            <button type="button" id="shopping-share-btn" class="note-tool-chip shopping-copy-btn">📋 <span data-i18n="shopping.copyBtn">Kopyala</span></button>
+            <button type="button" id="shopping-show-lists-btn" class="mini-chip-btn" hidden></button>
+          </div>
         </div>
 
         <form id="shopping-form" class="composer-card composer-shopping">
@@ -595,7 +597,7 @@
           </div>
 
           <!-- Uygulama Sürüm Bilgisi -->
-          <p class="app-version-footer" id="app-version-footer">NokoNotes · v2.0.2</p>
+          <p class="app-version-footer" id="app-version-footer">NokoNotes · v2.1.0</p>
         </div>
       </section>
     </main>
@@ -879,7 +881,7 @@
           <input type="number" step="any" min="0" inputmode="decimal" id="edit-tx-amount" class="note-title-input" required />
           <input type="date" id="edit-tx-date" class="note-title-input" />
         </div>
-        <input type="text" id="edit-tx-note" class="note-title-input" list="budget-note-suggestions" maxlength="60" autocomplete="off" />
+        <input type="text" id="edit-tx-note" class="note-title-input" list="budget-note-suggestions" maxlength="80" autocomplete="off" />
         <select id="edit-tx-category" class="note-title-input"></select>
         <div id="edit-tx-expense-fields" class="tx-expense-only">
           <div class="pay-method-row">
@@ -948,7 +950,8 @@
       <p id="dialog-message" class="dialog-message"></p>
       <form id="dialog-form" class="note-form">
         <input type="text" id="dialog-input" class="note-title-input" autocomplete="off" hidden />
-        <div class="modal-actions">
+        <div id="dialog-choice-actions" class="dialog-choice-actions" hidden></div>
+        <div id="dialog-standard-actions" class="modal-actions">
           <div class="modal-actions-right">
             <button type="button" id="dialog-cancel-btn" class="btn-secondary" data-i18n="common.cancelBtn">Vazgeç</button>
             <button type="submit" id="dialog-ok-btn" class="btn-primary btn-todo" data-i18n="common.okBtn">Tamam</button>
@@ -958,10 +961,28 @@
     </div>
   </div>
 
-  <!-- Önce dil sözlüğü, akıllı reyon, bütçe modülü ve en son ana uygulama yüklenir -->
+  <!-- ==================== İLK AÇILIŞ GİZLİLİK GÜVEN KARTI ==================== -->
+  <div id="privacy-welcome-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="privacy-welcome-title">
+    <div class="modal-card modal-card-neutral privacy-welcome-card">
+      <div class="privacy-welcome-badge" aria-hidden="true">🦌</div>
+      <h2 id="privacy-welcome-title" class="privacy-welcome-title" data-i18n="privacyWelcome.title">Verilerin yalnızca sende</h2>
+      <p class="privacy-welcome-body" data-i18n="privacyWelcome.body">
+        Tüm notların, listelerin ve bütçen yalnızca kendi cihazında saklanır. Hiçbir verini toplamıyoruz, sunucuya göndermiyoruz ve satmıyoruz.
+      </p>
+      <p class="privacy-welcome-subnote" data-i18n="privacyWelcome.subnote">
+        İnternetsiz ve reklamsız çalışır. İstediğin zaman Profil sekmesinden yedeğini alabilirsin.
+      </p>
+      <button type="button" id="privacy-accept-btn" class="btn-primary btn-shopping privacy-accept-btn" data-i18n="privacyWelcome.acceptBtn">
+        Anladım, Başla
+      </button>
+    </div>
+  </div>
+
+  <!-- Önce dil sözlüğü, akıllı reyon, bütçe, sürükle-bırak ve en son ana uygulama yüklenir -->
   <script src="i18n.js"></script>
   <script src="shopping-smart.js"></script>
   <script src="budget.js"></script>
+  <script src="reorder.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

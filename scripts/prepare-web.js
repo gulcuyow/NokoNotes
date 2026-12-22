@@ -11,6 +11,7 @@ const WEB_FILES = [
   'i18n.js',
   'shopping-smart.js',
   'budget.js',
+  'reorder.js',
   'app.js',
 ];
 

@@ -16,13 +16,13 @@ Bu dosya, [README.md](README.md) içindeki mentor önerilerinin teknik karşıl�
 | --- | --- | --- | --- | --- |
 | `M-01` | 🔴 Öncelik 1 | Gizlilik politikasındaki taslak e-posta notunu temizle | `docs/privacy-policy.html` | `[ ]` Açık |
 | `M-02` | 🔴 Öncelik 1 | CI debug APK için sabit keystore desteği (üstüne güncelleme) | `.github/workflows/build-android-apk.yml` | `[ ]` Açık |
-| `M-03` | 🔴 Öncelik 1 | Android geri tuşu modal kapatma & bütçe geri dönüşü | `app.js`, `index.html` | `[ ]` Açık |
-| `M-04` | 🔴 Öncelik 1 | Taksitli işlem silmede 3 seçenekli güvenli diyalog | `budget.js`, `app.js`, `index.html`, `i18n.js` | `[ ]` Açık |
-| `M-05` | 🔴 Öncelik 1 | Yedekten geri yüklemede önce bellek içi doğrulama | `app.js` | `[ ]` Açık |
+| `M-03` | 🔴 Öncelik 1 | Android geri tuşu modal kapatma & bütçe geri dönüşü | `app.js`, `index.html` | `[x]` Tamamlandı |
+| `M-04` | 🔴 Öncelik 1 | Taksitli işlem silmede 3 seçenekli güvenli diyalog | `budget.js`, `app.js`, `index.html`, `i18n.js` | `[x]` Tamamlandı |
+| `M-05` | 🔴 Öncelik 1 | Yedekten geri yüklemede önce bellek içi doğrulama | `app.js` | `[x]` Tamamlandı |
 | `M-06` | 🔴 Öncelik 1 | Release AAB workflow güvenliği, secret kontrolü ve imza doğrulaması | `.github/workflows/build-android-release.yml`, `scripts/configure-android-release.js` | `[ ]` Açık |
-| `M-07` | 🟡 Öncelik 2 | `detectShoppingCategory` locale küçük harf düzeltmesi | `shopping-smart.js` | `[ ]` Açık |
-| `M-08` | 🟡 Öncelik 2 | `herhangiBirModalAcikMi()` içine `shoppingEditModal` (genel seçici) | `app.js` | `[ ]` Açık |
-| `M-09` | 🟡 Öncelik 2 | Bütçe kenar durumları (devir, farklı ay bildirimi, maxlength) | `budget.js`, `index.html`, `i18n.js` | `[ ]` Açık |
+| `M-07` | 🟡 Öncelik 2 | `detectShoppingCategory` locale küçük harf düzeltmesi | `shopping-smart.js` | `[x]` Tamamlandı |
+| `M-08` | 🟡 Öncelik 2 | `herhangiBirModalAcikMi()` içine `shoppingEditModal` (genel seçici) | `app.js` | `[x]` Tamamlandı |
+| `M-09` | 🟡 Öncelik 2 | Bütçe kenar durumları (devir, farklı ay bildirimi, maxlength) | `budget.js`, `index.html`, `i18n.js` | `[x]` Tamamlandı |
 | `M-10` | 🟡 Öncelik 2 | 1.49 MB `icon-only.png` yerine hafif favicon/web ikonu | `index.html`, `scripts/prepare-web.js`, `sw.js` | `[ ]` Açık |
 | `M-11` | 🟡 Öncelik 2 | CI hızlandırma, dakika tasarrufu, DRY ortak kurulum & kalite kapısı | `.github/workflows/*.yml`, `scripts/` | `[ ]` Açık |
 | `M-12` | 🟢 Öncelik 3 | Tek kaynaktan (`package.json`) sürüm senkronizasyonu | `scripts/`, `package.json`, `app.js`, `sw.js`, `index.html` | `[ ]` Açık |

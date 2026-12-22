@@ -38,13 +38,13 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
 - [ ] **`M-02` · Test telefonunda güncellerken eski notların silinmemesini sağla**  
   *Ne olur?* GitHub her yeni test kurulum dosyası (APK) ürettiğinde uygulamayı farklı bir dijital kimlikle imzalıyor. Bu yüzden yeni sürümü telefonundaki eskisinin **üstüne güncelleyemezsin**; eski uygulamayı silip kurman gerekir ve yedek almadıysan içindeki tüm notlar/bütçe silinir. Tek bir sabit imza anahtarı tanımlanınca yeni sürümler verilerin hiç kaybolmadan üstüne kurulur.
 
-- [ ] **`M-03` · Android telefonun geri tuşunu düzelt**  
+- [x] **`M-03` · Android telefonun geri tuşunu düzelt**  
   *Ne olur?* Uygulamada bir pencere (ör. onay veya düzenleme penceresi) açıkken telefonun geri tuşuna basıldığında pencere yarım kapanabiliyor ve arka planda işlem takılı kalabiliyor. Ayrıca Bütçe'de bir ayın içindeyken geri tuşu "Aylar" listesine dönmek yerine uygulamadan çıkıyor. Bunu doğal telefon hissine getirelim.
 
-- [ ] **`M-04` · Taksitli harcama silerken gerçekten "Vazgeç" diyebilme**  
+- [x] **`M-04` · Taksitli harcama silerken gerçekten "Vazgeç" diyebilme**  
   *Ne olur?* Taksitli bir harcamanın silme (`✕`) tuşuna yanlışlıkla dokunulduğunda çıkan soruda "Vazgeç"e basılsa bile o ayın taksiti yine de siliniyor. Kullanıcıya net 3 seçenek verelim: *"Tüm taksitleri sil"*, *"Sadece bu ayı sil"* ve *"Vazgeç (hiçbirini silme)"*.
 
-- [ ] **`M-05` · Yedek yüklerken mevcut verileri daha güvenli koru**  
+- [x] **`M-05` · Yedek yüklerken mevcut verileri daha güvenli koru**  
   *Ne olur?* *"Yedekten Geri Yükle"* ile bir dosya seçildiğinde uygulama dosyayı tamamen kontrol etmeden mevcut kayıtların üzerine yazıyor. Önce dosyanın sağlam olduğundan emin olup sonra değiştirmesi, yanlış veya bozuk bir dosya seçildiğinde mevcut verilerini korur.
 
 - [ ] **`M-06` · Google Play sürüm paketinin (AAB) hatasız ve imzalı çıktığını garantile**  
@@ -54,13 +54,13 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
 
 ### 🟡 Öncelik 2 — Günlük Kullanımı, Hızı ve Derleme Tasarrufunu İyileştirecek Dokunuşlar (`M-07` – `M-11`)
 
-- [ ] **`M-07` · Yabancı dillerde büyük "I" harfli ürünlerin doğru reyona düşmesi**  
+- [x] **`M-07` · Yabancı dillerde büyük "I" harfli ürünlerin doğru reyona düşmesi**  
   *Ne olur?* Uygulama İngilizce veya İtalyanca kullanılırken büyük `I` ile yazılan ürünler (ör. `ICE TEA`, `INSALATA`) Türkçe kural yüzünden tanınamayıp "Diğer" reyonuna düşüyor. Küçük bir düzeltmeyle tüm dillerde doğru reyona yerleşir.
 
-- [ ] **`M-08` · Ürün düzenlerken parmak kaymasıyla sekme değişmesini engelle**  
+- [x] **`M-08` · Ürün düzenlerken parmak kaymasıyla sekme değişmesini engelle**  
   *Ne olur?* Alışveriş ürünü düzenleme penceresi açıkken parmak hafifçe sağa-sola kayarsa arka planda başka sekmeye geçebiliyor. Diğer pencerelerdeki gibi bunu da kilitleyelim.
 
-- [ ] **`M-09` · Bütçe ekranındaki 3 küçük pürüzü gider**  
+- [x] **`M-09` · Bütçe ekranındaki 3 küçük pürüzü gider**  
   *Ne olur?*
   1. "Sonraki Aya Devret" derken eldeki nakitten fazla tutar girilebiliyor; ayrıca devir kaydı sonradan silinirse önceki ayın bakiyesi geri dönmüyor.
   2. Harcama eklerken tarihi başka bir aya seçersen kayıt o aya gidiyor ama ekranda kısa bir bilgi görünmediği için "eklenmedi mi?" diye şaşırtabiliyor.

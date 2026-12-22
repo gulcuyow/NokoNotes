@@ -1,4 +1,4 @@
-const CACHE_NAME = "nokonotes-v2.0.2";
+const CACHE_NAME = "nokonotes-v2.1.0";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const APP_ASSETS = [
   "./i18n.js",
   "./shopping-smart.js",
   "./budget.js",
+  "./reorder.js",
   "./app.js",
   "./manifest.json",
   "./assets/apple-touch-icon.png",

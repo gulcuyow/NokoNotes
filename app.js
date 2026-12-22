@@ -4,7 +4,7 @@
    Adım 2: Seçenek A Dönüşen Alt Çubuk, Özel Alışveriş Listeleri & Akıllı Reyon
    ========================================================================== */
 
-const APP_VERSION = "2.0.2";
+const APP_VERSION = "2.1.0";
 const STORAGE_KEY = "listele_beni_veriler_v1";
 const VARSAYILAN_SEKME_SIRASI = ["todo", "shopping", "notes", "budget"];
 const AVATARLAR = [
@@ -59,6 +59,7 @@ function varsayilanVerilerOlustur(lang = detectBrowserLanguage()) {
       hideVaultTip: false,
       fontSize: "normal",
       splashSound: true,
+      privacyAcknowledged: false,
     },
   };
 }
@@ -198,8 +199,13 @@ const dialogInput = document.getElementById("dialog-input");
 const dialogCancelBtn = document.getElementById("dialog-cancel-btn");
 const dialogCloseBtn = document.getElementById("dialog-close-btn");
 const dialogOkBtn = document.getElementById("dialog-ok-btn");
+const dialogStandardActions = document.getElementById("dialog-standard-actions");
+const dialogChoiceActions = document.getElementById("dialog-choice-actions");
+const privacyWelcomeModal = document.getElementById("privacy-welcome-modal");
+const privacyAcceptBtn = document.getElementById("privacy-accept-btn");
 let activeDialogResolver = null;
 let activeDialogMode = "alert";
+let depolamaUyarisiGosterildi = false;
 
 // Alışveriş Listesi Modalı
 const listModal = document.getElementById("list-modal");
@@ -283,22 +289,40 @@ function tamSekmeSirasi() {
 }
 
 function herhangiBirModalAcikMi() {
-  return (
-    !noteModal.hidden ||
-    !listModal.hidden ||
-    !categoryModal.hidden ||
-    !dialogModal.hidden ||
-    !document.getElementById("month-modal").hidden ||
-    !document.getElementById("vault-modal").hidden ||
-    !document.getElementById("recurring-modal").hidden ||
-    !document.getElementById("tx-edit-modal").hidden ||
-    !document.getElementById("budget-cat-modal").hidden
-  );
+  return Boolean(document.querySelector(".modal-backdrop:not([hidden])"));
+}
+
+// Ortak pano kopyalama yardımcısı (Notlar ve Alışveriş listesi aynı kaynaktan kullanır)
+async function panoyaKopyala(metin) {
+  try {
+    await navigator.clipboard.writeText(metin);
+    return true;
+  } catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = metin;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch (_) {}
+    ta.remove();
+    return true;
+  }
 }
 
 // ==================== PASTEL MİNİ DİALOG MOTORU ====================
 function dialoguKapat(sonuc) {
   dialogModal.hidden = true;
+  if (dialogChoiceActions) {
+    dialogChoiceActions.innerHTML = "";
+    dialogChoiceActions.hidden = true;
+  }
+  if (dialogStandardActions) {
+    dialogStandardActions.hidden = false;
+  }
   if (activeDialogResolver) {
     const resolve = activeDialogResolver;
     activeDialogResolver = null;
@@ -306,7 +330,11 @@ function dialoguKapat(sonuc) {
   }
 }
 
-function pastelDialogAc({ mode, title, message, defaultValue = "", inputType = "text" }) {
+function dialogIptalDegeri() {
+  return activeDialogMode === "prompt" || activeDialogMode === "choice" ? null : false;
+}
+
+function pastelDialogAc({ mode, title, message, defaultValue = "", inputType = "text", options = [] }) {
   return new Promise((resolve) => {
     activeDialogResolver = resolve;
     activeDialogMode = mode;
@@ -314,7 +342,31 @@ function pastelDialogAc({ mode, title, message, defaultValue = "", inputType = "
     dialogMessageEl.textContent = message || "";
     dialogMessageEl.hidden = !message;
 
-    if (mode === "prompt") {
+    if (dialogChoiceActions) {
+      dialogChoiceActions.innerHTML = "";
+      dialogChoiceActions.hidden = mode !== "choice";
+    }
+    if (dialogStandardActions) {
+      dialogStandardActions.hidden = mode === "choice";
+    }
+
+    if (mode === "choice") {
+      dialogInput.hidden = true;
+      options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const cls =
+          opt.variant === "danger"
+            ? "btn-danger"
+            : opt.variant === "ghost"
+            ? "btn-secondary"
+            : "btn-primary btn-todo";
+        btn.className = `${cls} dialog-choice-btn`;
+        btn.textContent = opt.label;
+        btn.addEventListener("click", () => dialoguKapat(opt.value));
+        dialogChoiceActions.appendChild(btn);
+      });
+    } else if (mode === "prompt") {
       dialogInput.hidden = false;
       dialogInput.type = inputType;
       dialogInput.step = inputType === "number" ? "any" : "";
@@ -333,6 +385,9 @@ function pastelDialogAc({ mode, title, message, defaultValue = "", inputType = "
     if (mode === "prompt") {
       dialogInput.focus();
       dialogInput.select();
+    } else if (mode === "choice") {
+      const ilkBtn = dialogChoiceActions?.querySelector("button");
+      if (ilkBtn) ilkBtn.focus();
     } else {
       dialogOkBtn.focus();
     }
@@ -345,6 +400,10 @@ function pastelPrompt(opts) {
 
 function pastelConfirm(opts) {
   return pastelDialogAc({ mode: "confirm", ...opts });
+}
+
+function pastelChoice(opts) {
+  return pastelDialogAc({ mode: "choice", ...opts });
 }
 
 function pastelAlert(opts) {
@@ -369,95 +428,103 @@ function aktifAlisverisListesi() {
   return bulunan;
 }
 
-// Eski kayıtlarla tam uyumlu veri yükleme ve geçiş (migration)
+// Saf, yan etkisiz veri doğrulama ve eski kayıt geçiş (migration) yardımcısı (M-05)
+function veriyiNormalizeEt(cozulmus) {
+  if (!cozulmus || typeof cozulmus !== "object") {
+    throw new Error("Geçersiz veri yapısı");
+  }
+  const kayitliAyarlar = cozulmus.settings || {};
+
+  const gecerliSira = Array.isArray(kayitliAyarlar.tabOrder)
+    ? kayitliAyarlar.tabOrder.filter((id) => VARSAYILAN_SEKME_SIRASI.includes(id))
+    : [];
+  VARSAYILAN_SEKME_SIRASI.forEach((id) => {
+    if (!gecerliSira.includes(id)) gecerliSira.push(id);
+  });
+
+  // Özel alışveriş listeleri (eski kayıtlar ve yanlışlıkla silinen defaultKey'ler için onarım)
+  const rawLists =
+    Array.isArray(cozulmus.shoppingLists) && cozulmus.shoppingLists.length > 0
+      ? cozulmus.shoppingLists
+      : varsayilanAlisverisListeleri();
+
+  const varsayilanIdEslesme = {
+    "sl-market": "market",
+    "sl-books": "books",
+    "sl-care": "care",
+  };
+
+  const shoppingLists = rawLists.map((l) => {
+    let defaultKey = l.defaultKey;
+    if (!defaultKey && varsayilanIdEslesme[l.id]) {
+      const adayKey = varsayilanIdEslesme[l.id];
+      const tumDillerdekiAdlar = LANGUAGES.map((d) =>
+        t(d.code, `shopping.defaultLists.${adayKey}`).toLocaleLowerCase()
+      );
+      if (tumDillerdekiAdlar.includes((l.name || "").trim().toLocaleLowerCase())) {
+        defaultKey = adayKey;
+      }
+    }
+    const temiz = {
+      ...l,
+      groceryMode:
+        typeof l.groceryMode === "boolean" ? l.groceryMode : defaultKey === "market",
+    };
+    if (defaultKey) temiz.defaultKey = defaultKey;
+    return temiz;
+  });
+
+  const gecerliDil = LANGUAGES.some((l) => l.code === kayitliAyarlar.language)
+    ? kayitliAyarlar.language
+    : detectBrowserLanguage();
+  const dilLocale = (LANGUAGES.find((l) => l.code === gecerliDil) || LANGUAGES[0]).locale;
+
+  const ilkListeId = shoppingLists[0].id;
+  const rawShopping = Array.isArray(cozulmus.shopping) ? cozulmus.shopping : [];
+  const shopping = rawShopping.map((item) => ({
+    ...item,
+    listId: shoppingLists.some((l) => l.id === item.listId) ? item.listId : ilkListeId,
+    category: item.category || detectShoppingCategory(item.name, dilLocale),
+  }));
+
+  return {
+    todos: Array.isArray(cozulmus.todos) ? cozulmus.todos : [],
+    shoppingLists,
+    shopping,
+    notes: Array.isArray(cozulmus.notes) ? cozulmus.notes : [],
+    budget: butceVerisiniDogrula(cozulmus.budget),
+    settings: {
+      language: gecerliDil,
+      currency: CURRENCIES.some((c) => c.code === kayitliAyarlar.currency)
+        ? kayitliAyarlar.currency
+        : dileGoreParaBirimi(gecerliDil),
+      currencyManual: Boolean(kayitliAyarlar.currencyManual),
+      theme: temayiNormalizeEt(kayitliAyarlar.theme),
+      userName: typeof kayitliAyarlar.userName === "string" ? kayitliAyarlar.userName : "",
+      avatar:
+        typeof kayitliAyarlar.avatar === "string" && kayitliAyarlar.avatar.trim()
+          ? kayitliAyarlar.avatar
+          : "🦌",
+      tabOrder: gecerliSira,
+      autoSortTabs: Boolean(kayitliAyarlar.autoSortTabs),
+      hideVaultTip: Boolean(kayitliAyarlar.hideVaultTip),
+      fontSize: ["normal", "large", "xlarge"].includes(kayitliAyarlar.fontSize)
+        ? kayitliAyarlar.fontSize
+        : "normal",
+      splashSound: kayitliAyarlar.splashSound !== false,
+      privacyAcknowledged: Boolean(kayitliAyarlar.privacyAcknowledged),
+    },
+  };
+}
+
+// Eski kayıtlarla tam uyumlu veri yükleme
 function verileriYukle() {
   try {
     const kayitli = localStorage.getItem(STORAGE_KEY);
     if (!kayitli) {
       return varsayilanVerilerOlustur();
     }
-    const cozulmus = JSON.parse(kayitli);
-    const kayitliAyarlar = cozulmus.settings || {};
-
-    const gecerliSira = Array.isArray(kayitliAyarlar.tabOrder)
-      ? kayitliAyarlar.tabOrder.filter((id) => VARSAYILAN_SEKME_SIRASI.includes(id))
-      : [];
-    VARSAYILAN_SEKME_SIRASI.forEach((id) => {
-      if (!gecerliSira.includes(id)) gecerliSira.push(id);
-    });
-
-    // Özel alışveriş listeleri (eski kayıtlar ve yanlışlıkla silinen defaultKey'ler için onarım)
-    const rawLists =
-      Array.isArray(cozulmus.shoppingLists) && cozulmus.shoppingLists.length > 0
-        ? cozulmus.shoppingLists
-        : varsayilanAlisverisListeleri();
-
-    const varsayilanIdEslesme = {
-      "sl-market": "market",
-      "sl-books": "books",
-      "sl-care": "care",
-    };
-
-    const shoppingLists = rawLists.map((l) => {
-      let defaultKey = l.defaultKey;
-      // Varsayılan liste adı değişmediyse dil çevirisini otomatik geri kazandır
-      if (!defaultKey && varsayilanIdEslesme[l.id]) {
-        const adayKey = varsayilanIdEslesme[l.id];
-        const tumDillerdekiAdlar = LANGUAGES.map((d) =>
-          t(d.code, `shopping.defaultLists.${adayKey}`).toLocaleLowerCase()
-        );
-        if (tumDillerdekiAdlar.includes((l.name || "").trim().toLocaleLowerCase())) {
-          defaultKey = adayKey;
-        }
-      }
-      const temiz = {
-        ...l,
-        groceryMode:
-          typeof l.groceryMode === "boolean" ? l.groceryMode : defaultKey === "market",
-      };
-      if (defaultKey) temiz.defaultKey = defaultKey;
-      return temiz;
-    });
-
-    const ilkListeId = shoppingLists[0].id;
-    const rawShopping = Array.isArray(cozulmus.shopping) ? cozulmus.shopping : [];
-    const shopping = rawShopping.map((item) => ({
-      ...item,
-      listId: shoppingLists.some((l) => l.id === item.listId) ? item.listId : ilkListeId,
-      category: item.category || detectShoppingCategory(item.name),
-    }));
-
-    const gecerliDil = LANGUAGES.some((l) => l.code === kayitliAyarlar.language)
-      ? kayitliAyarlar.language
-      : detectBrowserLanguage();
-
-    return {
-      todos: Array.isArray(cozulmus.todos) ? cozulmus.todos : [],
-      shoppingLists,
-      shopping,
-      notes: Array.isArray(cozulmus.notes) ? cozulmus.notes : [],
-      budget: butceVerisiniDogrula(cozulmus.budget),
-      settings: {
-        language: gecerliDil,
-        currency: CURRENCIES.some((c) => c.code === kayitliAyarlar.currency)
-          ? kayitliAyarlar.currency
-          : dileGoreParaBirimi(gecerliDil),
-        currencyManual: Boolean(kayitliAyarlar.currencyManual),
-        theme: temayiNormalizeEt(kayitliAyarlar.theme),
-        userName: typeof kayitliAyarlar.userName === "string" ? kayitliAyarlar.userName : "",
-        avatar:
-          typeof kayitliAyarlar.avatar === "string" && kayitliAyarlar.avatar.trim()
-            ? kayitliAyarlar.avatar
-            : "🦌",
-        tabOrder: gecerliSira,
-        autoSortTabs: Boolean(kayitliAyarlar.autoSortTabs),
-        hideVaultTip: Boolean(kayitliAyarlar.hideVaultTip),
-        fontSize: ["normal", "large", "xlarge"].includes(kayitliAyarlar.fontSize)
-          ? kayitliAyarlar.fontSize
-          : "normal",
-        splashSound: kayitliAyarlar.splashSound !== false,
-      },
-    };
+    return veriyiNormalizeEt(JSON.parse(kayitli));
   } catch (hata) {
     console.warn("Veriler okunamadı, varsayılanlar yüklendi:", hata);
     return varsayilanVerilerOlustur();
@@ -467,8 +534,20 @@ function verileriYukle() {
 function verileriKaydet() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+    depolamaUyarisiGosterildi = false;
   } catch (hata) {
     console.warn("Veriler kaydedilemedi:", hata);
+    if (
+      !depolamaUyarisiGosterildi &&
+      (hata?.name === "QuotaExceededError" || hata?.code === 22)
+    ) {
+      depolamaUyarisiGosterildi = true;
+      const lang = aktifDil();
+      pastelAlert({
+        title: APP_BRAND_NAME,
+        message: t(lang, "backup.storageQuotaError"),
+      });
+    }
   }
 }
 
@@ -515,7 +594,10 @@ function diliUygula() {
   quickLangBtn.title = t(lang, "profile.languageLabel");
   headerAvatarBtn.title = t(lang, "tabs.profile");
   editActiveListBtn.title = t(lang, "shopping.renameListBtn");
-  if (shoppingShareBtn) shoppingShareBtn.title = t(lang, "shopping.shareListBtn");
+  if (shoppingShareBtn) {
+    shoppingShareBtn.title = t(lang, "shopping.shareListBtn");
+    shoppingShareBtn.textContent = `📋 ${t(lang, "shopping.copyBtn")}`;
+  }
   shoppingShowListsBtn.textContent = `▾ ${t(lang, "shopping.showListsChip")}`;
 }
 
@@ -742,15 +824,27 @@ function altMenuyuCiz() {
 }
 
 // --- 1. Yapılacaklar + Mini Cep Takvimi ---
-function gorevKartiOlustur(gorev) {
+function gorevKartiOlustur(gorev, suruklenebilir = true) {
   const lang = aktifDil();
   const li = document.createElement("li");
   li.className = `list-card ${gorev.done ? "is-done" : ""}`;
+  if (suruklenebilir) {
+    li.dataset.reorderId = gorev.id;
+  }
 
   const toggleGorev = () => {
     gorev.done = !gorev.done;
     ekraniGuncelle();
   };
+
+  if (suruklenebilir) {
+    const handle = document.createElement("span");
+    handle.className = "drag-handle";
+    handle.textContent = "⋮⋮";
+    handle.title = t(lang, "common.dragReorderTitle");
+    handle.setAttribute("aria-label", t(lang, "common.dragReorderTitle"));
+    li.appendChild(handle);
+  }
 
   const checkBtn = document.createElement("button");
   checkBtn.type = "button";
@@ -823,7 +917,7 @@ function yapilacaklariCiz() {
     if (todoTodayDrawer && todoTodayList) {
       todoTodayDrawer.hidden = !state.todayDrawerOpen;
       todoTodayList.innerHTML = "";
-      bugunKayitlari.forEach((g) => todoTodayList.appendChild(gorevKartiOlustur(g)));
+      bugunKayitlari.forEach((g) => todoTodayList.appendChild(gorevKartiOlustur(g, false)));
     }
   } else {
     todoTodayBanner.hidden = true;
@@ -1019,7 +1113,7 @@ function alisverisOnerileriniGuncelle(zorlaGoster = false) {
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "shop-suggest-chip";
-    const meta = liste.groceryMode ? getCategoryMeta(detectShoppingCategory(ad)) : null;
+    const meta = liste.groceryMode ? getCategoryMeta(detectShoppingCategory(ad, aktifLocale())) : null;
     chip.textContent = meta && meta.id !== "other" ? `${meta.icon} ${ad}` : ad;
     chip.addEventListener("mousedown", (e) => {
       e.preventDefault(); // Input focus kaybolmasın
@@ -1068,38 +1162,15 @@ async function alisverisListesiniPaylas() {
   }
 
   const metin = satirlar.join("\n");
-  const cap = window.Capacitor;
-  if (cap?.isNativePlatform?.() && cap.Plugins?.Share) {
-    try {
-      await cap.Plugins.Share.share({
-        title: listeGorunenAdi(liste),
-        text: metin,
-      });
-      return;
-    } catch (_) {}
+  await panoyaKopyala(metin);
+  if (shoppingShareBtn) {
+    shoppingShareBtn.textContent = `📋 ${t(lang, "shopping.copiedBtn")}`;
+    setTimeout(() => {
+      if (shoppingShareBtn) {
+        shoppingShareBtn.textContent = `📋 ${t(aktifDil(), "shopping.copyBtn")}`;
+      }
+    }, 1500);
   }
-
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: listeGorunenAdi(liste), text: metin });
-      return;
-    } catch (_) {}
-  }
-
-  try {
-    await navigator.clipboard.writeText(metin);
-  } catch (_) {
-    const ta = document.createElement("textarea");
-    ta.value = metin;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    ta.remove();
-  }
-  await pastelAlert({
-    title: listeGorunenAdi(liste),
-    message: t(lang, "shopping.shareCopied"),
-  });
 }
 
 function alisverisMiktarMetni(urun, lang) {
@@ -1317,6 +1388,7 @@ function notlariCiz() {
     card.type = "button";
     card.className = "note-card";
     card.dataset.color = not.color || "yellow";
+    card.dataset.reorderId = not.id;
 
     const head = document.createElement("div");
     head.className = "note-card-head";
@@ -1326,12 +1398,22 @@ function notlariCiz() {
     titleEl.textContent = not.title || t(lang, "notes.untitled");
     head.appendChild(titleEl);
 
+    const actionsWrap = document.createElement("div");
+    actionsWrap.className = "note-card-actions";
     if (not.pinned) {
       const pinEl = document.createElement("span");
       pinEl.className = "note-pin-mark";
       pinEl.textContent = "📌";
-      head.appendChild(pinEl);
+      actionsWrap.appendChild(pinEl);
     }
+    const handle = document.createElement("span");
+    handle.className = "drag-handle note-drag-handle";
+    handle.textContent = "⋮⋮";
+    handle.title = t(lang, "common.dragReorderTitle");
+    handle.setAttribute("aria-label", t(lang, "common.dragReorderTitle"));
+    handle.addEventListener("click", (ev) => ev.stopPropagation());
+    actionsWrap.appendChild(handle);
+    head.appendChild(actionsWrap);
 
     const bodyEl = document.createElement("div");
     bodyEl.className = "note-card-body";
@@ -1342,7 +1424,10 @@ function notlariCiz() {
     dateEl.textContent = not.updatedAt || "";
 
     card.append(head, bodyEl, dateEl);
-    card.addEventListener("click", () => notPenceresiniAc(not));
+    card.addEventListener("click", (ev) => {
+      if (ev.target.closest(".drag-handle")) return;
+      notPenceresiniAc(not);
+    });
     notesGrid.appendChild(card);
   });
 }
@@ -1730,11 +1815,11 @@ dialogForm.addEventListener("submit", (e) => {
 });
 
 dialogCancelBtn.addEventListener("click", () => {
-  dialoguKapat(activeDialogMode === "prompt" ? null : false);
+  dialoguKapat(dialogIptalDegeri());
 });
 
 dialogCloseBtn.addEventListener("click", () => {
-  dialoguKapat(activeDialogMode === "prompt" ? null : false);
+  dialoguKapat(dialogIptalDegeri());
 });
 
 // Yapılacaklar + Mini Takvim
@@ -1905,7 +1990,7 @@ shoppingForm.addEventListener("submit", (event) => {
         qtyVal: sayi,
         qtyUnit: birim,
         qty: "",
-        category: detectShoppingCategory(urunAdi),
+        category: detectShoppingCategory(urunAdi, aktifLocale()),
         bought: false,
       };
       yeniUrun.qty = alisverisMiktarMetni(yeniUrun, lang);
@@ -1917,7 +2002,7 @@ shoppingForm.addEventListener("submit", (event) => {
       listId: liste.id,
       name: urunAdi,
       qty: "",
-      category: detectShoppingCategory(urunAdi),
+      category: detectShoppingCategory(urunAdi, aktifLocale()),
       bought: false,
     });
   }
@@ -2039,7 +2124,7 @@ shoppingEditForm.addEventListener("submit", (event) => {
   const adDegisti = kucukHarf(temizleUrunAdi(urun.name)) !== kucukHarf(yeniAd);
   urun.name = yeniAd;
   if (adDegisti) {
-    urun.category = detectShoppingCategory(yeniAd);
+    urun.category = detectShoppingCategory(yeniAd, aktifLocale());
   }
 
   const liste = state.data.shoppingLists.find((l) => l.id === urun.listId);
@@ -2092,17 +2177,7 @@ copyNoteBtn.addEventListener("click", async () => {
   const lang = aktifDil();
   const metin = [noteTitleInput.value.trim(), noteBodyInput.value.trim()].filter(Boolean).join("\n\n");
   if (!metin) return;
-  try {
-    await navigator.clipboard.writeText(metin);
-  } catch (_) {
-    // Kopyalama API'si kısıtlıysa sessiz yedek yöntem
-    const ta = document.createElement("textarea");
-    ta.value = metin;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    ta.remove();
-  }
+  await panoyaKopyala(metin);
   copyNoteBtn.textContent = `📋 ${t(lang, "notes.copiedBtn")}`;
   setTimeout(() => {
     copyNoteBtn.textContent = `📋 ${t(aktifDil(), "notes.copyBtn")}`;
@@ -2113,21 +2188,68 @@ openNoteModalBtn.addEventListener("click", () => notPenceresiniAc(null));
 closeNoteModalBtn.addEventListener("click", notPenceresiniKapat);
 cancelNoteBtn.addEventListener("click", notPenceresiniKapat);
 
+// Tek ortak pencere kapatıcı (Escape tuşu ve Android geri tuşu aynı temiz yolu kullanır — M-03)
+function acikModaliKapat() {
+  if (!dialogModal.hidden) {
+    dialoguKapat(dialogIptalDegeri());
+    return true;
+  }
+  if (privacyWelcomeModal && !privacyWelcomeModal.hidden) {
+    state.data.settings.privacyAcknowledged = true;
+    verileriKaydet();
+    privacyWelcomeModal.hidden = true;
+    return true;
+  }
+  if (!noteModal.hidden) {
+    notPenceresiniKapat();
+    return true;
+  }
+  if (!listModal.hidden) {
+    listePenceresiniKapat();
+    return true;
+  }
+  if (!categoryModal.hidden) {
+    kategoriPenceresiniKapat();
+    return true;
+  }
+  if (!shoppingEditModal.hidden) {
+    alisverisDuzenlePenceresiniKapat();
+    return true;
+  }
+  if (!document.getElementById("month-modal").hidden) {
+    ayEklePenceresiniKapat();
+    return true;
+  }
+  if (!document.getElementById("vault-modal").hidden) {
+    kumbaraPenceresiniKapat();
+    return true;
+  }
+  if (!document.getElementById("recurring-modal").hidden) {
+    sabitGiderPenceresiniKapat();
+    return true;
+  }
+  if (!document.getElementById("tx-edit-modal").hidden) {
+    islemDuzenlemePenceresiniKapat();
+    return true;
+  }
+  if (!document.getElementById("budget-cat-modal").hidden) {
+    kategoriEklePenceresiniKapat();
+    return true;
+  }
+  return false;
+}
+
+if (privacyAcceptBtn) {
+  privacyAcceptBtn.addEventListener("click", () => {
+    state.data.settings.privacyAcknowledged = true;
+    verileriKaydet();
+    if (privacyWelcomeModal) privacyWelcomeModal.hidden = true;
+  });
+}
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
-    if (!dialogModal.hidden) {
-      dialoguKapat(activeDialogMode === "prompt" ? null : false);
-      return;
-    }
-    if (!noteModal.hidden) notPenceresiniKapat();
-    if (!listModal.hidden) listePenceresiniKapat();
-    if (!categoryModal.hidden) kategoriPenceresiniKapat();
-    if (!shoppingEditModal.hidden) alisverisDuzenlePenceresiniKapat();
-    if (!document.getElementById("month-modal").hidden) ayEklePenceresiniKapat();
-    if (!document.getElementById("vault-modal").hidden) kumbaraPenceresiniKapat();
-    if (!document.getElementById("recurring-modal").hidden) sabitGiderPenceresiniKapat();
-    if (!document.getElementById("tx-edit-modal").hidden) islemDuzenlemePenceresiniKapat();
-    if (!document.getElementById("budget-cat-modal").hidden) kategoriEklePenceresiniKapat();
+    acikModaliKapat();
   }
 });
 
@@ -2350,14 +2472,17 @@ importBackupFile.addEventListener("change", (event) => {
         throw new Error("invalid");
       }
 
+      // Önce bellekte doğrula ve normalleştir; bozuksa mevcut kayıtlara hiç dokunma (M-05)
+      const temizVeri = veriyiNormalizeEt(kaynak);
+
       const onay = await pastelConfirm({
         title: t(lang, "backup.sectionTitle"),
         message: t(lang, "backup.importConfirm"),
       });
       if (!onay) return;
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(kaynak));
-      state.data = verileriYukle();
+      state.data = temizVeri;
+      verileriKaydet();
       budgetUI.selectedMonthKey = null;
       state.activeShoppingListId = state.data.shoppingLists[0]?.id || "sl-market";
       ekraniGuncelle();
@@ -2393,17 +2518,13 @@ resetAllDataBtn.addEventListener("click", async () => {
 // Sayfa kapatılırken son değişikliklerin kaydedildiğinden emin ol
 window.addEventListener("beforeunload", verileriKaydet);
 
-// Android telefon geri tuşu (açık pencere varsa kapat, yoksa doğal geri dön)
+// Android telefon geri tuşu (açık pencere varsa kapat, Bütçe detayından Aylar'a dön — M-03)
 if (window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.App) {
   window.Capacitor.Plugins.App.addListener("backButton", () => {
-    const acikModal = document.querySelector(".modal-backdrop:not([hidden])");
-    if (acikModal) {
-      const kapatBtn = acikModal.querySelector(".icon-close-btn, .ghost-btn");
-      if (kapatBtn) {
-        kapatBtn.click();
-      } else {
-        acikModal.hidden = true;
-      }
+    if (acikModaliKapat()) return;
+    if (state.activeTab === "budget" && budgetUI.selectedMonthKey) {
+      budgetUI.selectedMonthKey = null;
+      ekraniGuncelle();
       return;
     }
     if (state.activeTab === "shopping") {
@@ -2416,12 +2537,51 @@ if (window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.App) {
   });
 }
 
+// ==================== SÜRÜKLE-BIRAK SIRALAMA (YAPILACAKLAR · TAKVİM · NOTLAR) ====================
+if (typeof surukleSiralaBagla === "function") {
+  surukleSiralaBagla(todoList, {
+    onReorder: (kaynakId, hedefId) => {
+      if (dizideTasi(state.data.todos, kaynakId, hedefId)) {
+        ekraniGuncelle();
+      }
+    },
+  });
+
+  surukleSiralaBagla(calDayList, {
+    onReorder: (kaynakId, hedefId) => {
+      if (dizideTasi(state.data.todos, kaynakId, hedefId)) {
+        ekraniGuncelle();
+      }
+    },
+  });
+
+  surukleSiralaBagla(notesGrid, {
+    canDrop: (kaynakId, hedefId) => {
+      const a = state.data.notes.find((n) => n.id === kaynakId);
+      const b = state.data.notes.find((n) => n.id === hedefId);
+      return Boolean(a && b && Boolean(a.pinned) === Boolean(b.pinned));
+    },
+    onReorder: (kaynakId, hedefId) => {
+      if (dizideTasi(state.data.notes, kaynakId, hedefId)) {
+        ekraniGuncelle();
+      }
+    },
+  });
+}
+
 // ==================== BAŞLAT ====================
 butceOlaylariniBagla();
 sekmeyeGec(state.activeTab);
 
-// Organik açılış ses motoru (Web Audio API — %100 çevrimdışı, sıfır harici ses dosyası)
+// Organik açılış ses motoru (görsellerle tek zaman çizelgesinde birebir kilitli)
 let aktifSplashSesCtx = null;
+let aktifSplashZamanlayicilar = [];
+
+function acilisZamanlayicilariniTemizle() {
+  aktifSplashZamanlayicilar.forEach((id) => clearTimeout(id));
+  aktifSplashZamanlayicilar = [];
+}
+
 function acilisSesleriniDurdur() {
   if (aktifSplashSesCtx) {
     try { aktifSplashSesCtx.close(); } catch (_) {}
@@ -2429,26 +2589,22 @@ function acilisSesleriniDurdur() {
   }
 }
 
-function acilisSesleriniCal() {
-  if (state.data.settings.splashSound === false) return;
+function acilisSesMotoruHazirla() {
+  if (state.data.settings.splashSound === false) {
+    return Promise.resolve(null);
+  }
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return;
+  if (!AudioCtx) return Promise.resolve(null);
 
   acilisSesleriniDurdur();
   let ctx;
   try {
     ctx = new AudioCtx();
     aktifSplashSesCtx = ctx;
-    if (ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
-    }
   } catch (_) {
-    return;
+    return Promise.resolve(null);
   }
 
-  const now = ctx.currentTime;
-
-  // Yardımcı: Organik gürültü tamponu (kâğıt hışırtısı ve mühür dokusu için)
   const createNoiseBuffer = (durationSec) => {
     const sampleRate = ctx.sampleRate;
     const length = Math.max(1, Math.floor(sampleRate * durationSec));
@@ -2457,116 +2613,106 @@ function acilisSesleriniCal() {
     let last = 0;
     for (let i = 0; i < length; i++) {
       const white = Math.random() * 2 - 1;
-      // Hafif pembe/sıcak gürültü yumuşatması
       last = (last + 0.08 * white) / 1.08;
       data[i] = last * 3.2;
     }
     return buffer;
   };
 
-  // 1) Kâğıt hışırtısı (0.06 sn) — pamuk kâğıdın nazik açılışı
-  const playPaperRustle = (startAt) => {
-    const src = ctx.createBufferSource();
-    src.buffer = createNoiseBuffer(0.42);
+  const motor = {
+    paper() {
+      if (!ctx || ctx.state !== "running") return;
+      const startAt = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = createNoiseBuffer(0.4);
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(950, startAt);
+      bp.frequency.exponentialRampToValueAtTime(2200, startAt + 0.16);
+      bp.frequency.exponentialRampToValueAtTime(1100, startAt + 0.36);
+      bp.Q.value = 1.1;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.linearRampToValueAtTime(0.16, startAt + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.38);
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(startAt);
+      src.stop(startAt + 0.4);
+    },
+    deer() {
+      if (!ctx || ctx.state !== "running") return;
+      const startAt = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(142, startAt);
+      osc.frequency.exponentialRampToValueAtTime(52, startAt + 0.14);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.linearRampToValueAtTime(0.28, startAt + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + 0.2);
 
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.setValueAtTime(950, startAt);
-    bp.frequency.exponentialRampToValueAtTime(2200, startAt + 0.16);
-    bp.frequency.exponentialRampToValueAtTime(1100, startAt + 0.38);
-    bp.Q.value = 1.1;
+      const nSrc = ctx.createBufferSource();
+      nSrc.buffer = createNoiseBuffer(0.1);
+      const nf = ctx.createBiquadFilter();
+      nf.type = "bandpass";
+      nf.frequency.value = 1400;
+      nf.Q.value = 1.6;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, startAt);
+      ng.gain.linearRampToValueAtTime(0.09, startAt + 0.01);
+      ng.gain.exponentialRampToValueAtTime(0.001, startAt + 0.09);
+      nSrc.connect(nf);
+      nf.connect(ng);
+      ng.connect(ctx.destination);
+      nSrc.start(startAt);
+      nSrc.stop(startAt + 0.1);
+    },
+    stamp(startFreq, endFreq) {
+      if (!ctx || ctx.state !== "running") return;
+      const startAt = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(startFreq, startAt);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, startAt + 0.09);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.linearRampToValueAtTime(0.24, startAt + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + 0.12);
 
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, startAt);
-    gain.gain.linearRampToValueAtTime(0.16, startAt + 0.09);
-    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.4);
-
-    src.connect(bp);
-    bp.connect(gain);
-    gain.connect(ctx.destination);
-    src.start(startAt);
-    src.stop(startAt + 0.42);
+      const nSrc = ctx.createBufferSource();
+      nSrc.buffer = createNoiseBuffer(0.055);
+      const nf = ctx.createBiquadFilter();
+      nf.type = "highpass";
+      nf.frequency.value = 1600;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, startAt);
+      ng.gain.linearRampToValueAtTime(0.11, startAt + 0.005);
+      ng.gain.exponentialRampToValueAtTime(0.001, startAt + 0.05);
+      nSrc.connect(nf);
+      nf.connect(ng);
+      ng.connect(ctx.destination);
+      nSrc.start(startAt);
+      nSrc.stop(startAt + 0.055);
+    },
   };
 
-  // 2) Geyik ayak izi sesi (0.60 sn) — yumuşak toprak/kâğıt üstüne tok adım
-  const playDeerStep = (startAt) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(142, startAt);
-    osc.frequency.exponentialRampToValueAtTime(52, startAt + 0.14);
-
-    gain.gain.setValueAtTime(0.0001, startAt);
-    gain.gain.linearRampToValueAtTime(0.28, startAt + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.18);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(startAt);
-    osc.stop(startAt + 0.2);
-
-    // Çok hafif organik zemin/kâğıt çıtırtısı
-    const nSrc = ctx.createBufferSource();
-    nSrc.buffer = createNoiseBuffer(0.1);
-    const nf = ctx.createBiquadFilter();
-    nf.type = "bandpass";
-    nf.frequency.value = 1400;
-    nf.Q.value = 1.6;
-    const ng = ctx.createGain();
-    ng.gain.setValueAtTime(0.0001, startAt);
-    ng.gain.linearRampToValueAtTime(0.09, startAt + 0.01);
-    ng.gain.exponentialRampToValueAtTime(0.001, startAt + 0.09);
-    nSrc.connect(nf);
-    nf.connect(ng);
-    ng.connect(ctx.destination);
-    nSrc.start(startAt);
-    nSrc.stop(startAt + 0.1);
-  };
-
-  // 3 & 4) Ahşap mühür (hanko) baskı sesi — Noko ve Notes için ayrı 2 tını
-  const playWoodStamp = (startAt, startFreq, endFreq) => {
-    // Sıcak ahşap tok vuruşu
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(startFreq, startAt);
-    osc.frequency.exponentialRampToValueAtTime(endFreq, startAt + 0.09);
-
-    gain.gain.setValueAtTime(0.0001, startAt);
-    gain.gain.linearRampToValueAtTime(0.24, startAt + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.11);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(startAt);
-    osc.stop(startAt + 0.12);
-
-    // Kâğıda mühür temas çıtırtısı
-    const nSrc = ctx.createBufferSource();
-    nSrc.buffer = createNoiseBuffer(0.055);
-    const nf = ctx.createBiquadFilter();
-    nf.type = "highpass";
-    nf.frequency.value = 1600;
-    const ng = ctx.createGain();
-    ng.gain.setValueAtTime(0.0001, startAt);
-    ng.gain.linearRampToValueAtTime(0.11, startAt + 0.005);
-    ng.gain.exponentialRampToValueAtTime(0.001, startAt + 0.05);
-
-    nSrc.connect(nf);
-    nf.connect(ng);
-    ng.connect(ctx.destination);
-    nSrc.start(startAt);
-    nSrc.stop(startAt + 0.055);
-  };
-
-  playPaperRustle(now + 0.06);
-  playDeerStep(now + 0.6);
-  playWoodStamp(now + 1.24, 215, 84); // "Noko" mührü
-  playWoodStamp(now + 1.72, 265, 102); // "Notes" mührü
-
-  setTimeout(() => {
-    if (aktifSplashSesCtx === ctx) acilisSesleriniDurdur();
-  }, 3100);
+  if (ctx.state === "running") {
+    return Promise.resolve(motor);
+  }
+  return Promise.race([
+    ctx.resume().then(() => motor).catch(() => motor),
+    new Promise((resolve) => setTimeout(() => resolve(motor), 160)),
+  ]);
 }
 
 const SPLASH_TEMPLATE_HTML = `
@@ -2583,7 +2729,13 @@ const SPLASH_TEMPLATE_HTML = `
   </div>
 `;
 
-let aktifSplashZamanlayici = null;
+function ilkAcilisGizlilikKartiniGoster() {
+  if (!privacyWelcomeModal) return;
+  if (state.data.settings.privacyAcknowledged) return;
+  privacyWelcomeModal.hidden = false;
+  if (privacyAcceptBtn) privacyAcceptBtn.focus();
+}
+
 function acilisAnimasyonunuOynat(tekrar = false) {
   let splash = document.getElementById("app-splash");
   if (tekrar) {
@@ -2596,32 +2748,60 @@ function acilisAnimasyonunuOynat(tekrar = false) {
     splash.innerHTML = SPLASH_TEMPLATE_HTML;
     document.body.prepend(splash);
   }
-  if (!splash) return;
-
-  if (aktifSplashZamanlayici) {
-    clearTimeout(aktifSplashZamanlayici);
-    aktifSplashZamanlayici = null;
+  if (!splash) {
+    if (!tekrar) ilkAcilisGizlilikKartiniGoster();
+    return;
   }
+
+  acilisZamanlayicilariniTemizle();
+  acilisSesleriniDurdur();
 
   let kapandi = false;
   const kapat = () => {
     if (kapandi) return;
     kapandi = true;
+    acilisZamanlayicilariniTemizle();
     acilisSesleriniDurdur();
-    if (aktifSplashZamanlayici) {
-      clearTimeout(aktifSplashZamanlayici);
-      aktifSplashZamanlayici = null;
-    }
     splash.classList.add("is-hiding");
-    setTimeout(() => splash.remove(), 440);
+    setTimeout(() => {
+      splash.remove();
+      if (!tekrar) ilkAcilisGizlilikKartiniGoster();
+    }, 440);
   };
 
   splash.addEventListener("click", kapat, { once: true });
   const azaltilmis = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-  if (!azaltilmis) {
-    acilisSesleriniCal();
+  if (azaltilmis) {
+    splash.classList.add("step-paper", "step-deer", "step-noko", "step-notes");
+    aktifSplashZamanlayicilar.push(setTimeout(kapat, 320));
+    return;
   }
-  aktifSplashZamanlayici = setTimeout(kapat, azaltilmis ? 320 : 2750);
+
+  // Ses motoru uyandıktan sonra görsel + ses adımlarını aynı milisaniyede tetikle
+  acilisSesMotoruHazirla().then((ses) => {
+    if (kapandi) return;
+    const planla = (ms, fn) => {
+      aktifSplashZamanlayicilar.push(setTimeout(() => { if (!kapandi) fn(); }, ms));
+    };
+
+    planla(40, () => {
+      splash.classList.add("step-paper");
+      if (ses) ses.paper();
+    });
+    planla(560, () => {
+      splash.classList.add("step-deer");
+      if (ses) ses.deer();
+    });
+    planla(1180, () => {
+      splash.classList.add("step-noko");
+      if (ses) ses.stamp(215, 84);
+    });
+    planla(1660, () => {
+      splash.classList.add("step-notes");
+      if (ses) ses.stamp(265, 102);
+    });
+    planla(2750, kapat);
+  });
 }
 
 acilisAnimasyonunuOynat(false);

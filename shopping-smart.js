@@ -209,10 +209,9 @@ const COMMON_GROCERY_SUGGESTIONS = {
   ],
 };
 
-// Ürün adından en uygun kategoriyi tahmin eder
-function detectShoppingCategory(itemName) {
-  const normalized = temizleUrunAdi(itemName).toLocaleLowerCase("tr-TR");
-  if (!normalized) return "other";
+// Verilen normalleştirilmiş metin üzerinde kategori eşleşmesi arar
+function _kategoriEslesmesiBul(normalized) {
+  if (!normalized) return null;
 
   // Tam kelime eşleşmesine önce bak (ör. "su" kelimesi "sucuk" ile karışmasın!)
   const words = normalized.split(/[\s,./\-()]+/).filter(Boolean);
@@ -234,6 +233,38 @@ function detectShoppingCategory(itemName) {
         return catId;
       }
     }
+  }
+
+  return null;
+}
+
+// Ürün adından en uygun kategoriyi tahmin eder (çok dilli, saf fonksiyon — M-07)
+function detectShoppingCategory(itemName, locale = "") {
+  const temiz = temizleUrunAdi(itemName);
+  if (!temiz) return "other";
+
+  const adaylar = [];
+  const ekle = (val) => {
+    if (val && !adaylar.includes(val)) adaylar.push(val);
+  };
+
+  // Aktif dil Türkçe ise önce Türkçe küçük harf (I → ı, İ → i), değilse önce standart küçük harf (ICE TEA, INSALATA)
+  if (typeof locale === "string" && locale.toLowerCase().startsWith("tr")) {
+    ekle(temiz.toLocaleLowerCase("tr-TR"));
+    ekle(temiz.toLowerCase());
+  } else {
+    if (locale) {
+      try {
+        ekle(temiz.toLocaleLowerCase(locale));
+      } catch (_) {}
+    }
+    ekle(temiz.toLowerCase());
+    ekle(temiz.toLocaleLowerCase("tr-TR"));
+  }
+
+  for (const aday of adaylar) {
+    const bulunan = _kategoriEslesmesiBul(aday);
+    if (bulunan) return bulunan;
   }
 
   return "other";
