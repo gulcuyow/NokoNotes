@@ -4,7 +4,7 @@
    Adım 2: Seçenek A Dönüşen Alt Çubuk, Özel Alışveriş Listeleri & Akıllı Reyon
    ========================================================================== */
 
-const APP_VERSION = "2.2.0";
+const APP_VERSION = "2.2.1";
 const STORAGE_KEY = "listele_beni_veriler_v1";
 const VARSAYILAN_SEKME_SIRASI = ["todo", "shopping", "notes", "budget"];
 const AVATARLAR = [
@@ -1866,44 +1866,7 @@ function alisverisDuzenlePenceresiniKapat() {
   state.editingShoppingItemId = null;
 }
 
-// ==================== SAĞA-SOLA KAYDIRMA (SWIPE) ====================
-let touchStartX = 0;
-let touchStartY = 0;
-
-appContent.addEventListener(
-  "touchstart",
-  (event) => {
-    if (herhangiBirModalAcikMi()) return;
-    const touch = event.changedTouches[0];
-    touchStartX = touch.clientX;
-    touchStartY = touch.clientY;
-  },
-  { passive: true }
-);
-
-appContent.addEventListener(
-  "touchend",
-  (event) => {
-    if (herhangiBirModalAcikMi()) return;
-    const tag = event.target.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA") return;
-
-    const touch = event.changedTouches[0];
-    const dx = touch.clientX - touchStartX;
-    const dy = touch.clientY - touchStartY;
-
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      const sira = tamSekmeSirasi();
-      const simdikiIndex = sira.indexOf(state.activeTab);
-      if (dx < 0 && simdikiIndex < sira.length - 1) {
-        sekmeyeGec(sira[simdikiIndex + 1]);
-      } else if (dx > 0 && simdikiIndex > 0) {
-        sekmeyeGec(sira[simdikiIndex - 1]);
-      }
-    }
-  },
-  { passive: true }
-);
+// Sekmeler yalnızca alt menüden dokunarak değişir (yatay tema/liste kaydırırken kazara geçiş önlenir)
 
 // ==================== OLAY DİNLEYİCİLER ====================
 
@@ -2762,6 +2725,7 @@ function plusPenceresiniKapat() {
 
 if (closePlusModalBtn) closePlusModalBtn.addEventListener("click", plusPenceresiniKapat);
 if (openPlusModalBtn) openPlusModalBtn.addEventListener("click", () => plusPenceresiniAc(null));
+if (plusStatusPill) plusStatusPill.addEventListener("click", () => plusPenceresiniAc(null));
 if (themePreviewCloseBtn) themePreviewCloseBtn.addEventListener("click", () => temaOnizlemeBitir(true));
 if (themePreviewUnlockBtn) {
   themePreviewUnlockBtn.addEventListener("click", () => {

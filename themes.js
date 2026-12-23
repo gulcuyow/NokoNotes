@@ -4,7 +4,6 @@
 
 const THEME_GROUPS = [
   { id: "free", icon: "🌿", labelKey: "profile.themeGroups.free" },
-  { id: "accessibility", icon: "👁️", labelKey: "profile.themeGroups.accessibility" },
   { id: "special2027", icon: "✨", labelKey: "profile.themeGroups.special2027" },
   { id: "nature", icon: "🌅", labelKey: "profile.themeGroups.nature" },
   { id: "cosmos", icon: "🌌", labelKey: "profile.themeGroups.cosmos" },
@@ -16,10 +15,10 @@ const THEME_GROUPS = [
 
 // Tüm 36 yeni tema (1 ücretsiz erişilebilir + 35 Plus) tek veri tablosundan yönetilir (OCP)
 const EXTRA_THEME_CATALOG = [
-  // ---- ERİŞİLEBİLİRLİK (HER ZAMAN ÜCRETSİZ — Okabe-Ito Evrensel Renk Körlüğü Dostu Palet) ----
+  // ---- ERİŞİLEBİLİRLİK (HER ZAMAN ÜCRETSİZ — Ücretsiz sekmesinde hemen görünür) ----
   {
     id: "colorblind",
-    group: "accessibility",
+    group: "free",
     tier: "free",
     isDark: false,
     icon: "👁️",
@@ -223,14 +222,14 @@ const EXTRA_THEME_CATALOG = [
     colors: ["#F4A100", "#E8730C", "#7A3E9D", "#3E1F47", "#1A1423"],
   },
 
-  // ---- DÜNYA ÜLKELERİ & BÖLGELERİ (18 PALET) ----
+  // ---- DÜNYA ÜLKELERİ (18 PALET — Tüm dillerde resmi ülke adlarıyla) ----
   {
     id: "tr_istanbul",
     group: "world",
     tier: "plus",
     isDark: false,
     icon: "🇹🇷",
-    names: { tr: "İstanbul", en: "Istanbul", de: "Istanbul", fr: "Istanbul", es: "Estambul", ja: "イスタンブール", it: "Istanbul" },
+    names: { tr: "Türkiye", en: "Turkey", de: "Türkei", fr: "Turquie", es: "Turquía", ja: "トルコ", it: "Turchia" },
     colors: ["#F0EBE0", "#4DA8AC", "#1E5599", "#C77D4D", "#D4AF37"],
   },
   {
@@ -239,7 +238,7 @@ const EXTRA_THEME_CATALOG = [
     tier: "plus",
     isDark: false,
     icon: "🇮🇹",
-    names: { tr: "Toskana", en: "Tuscany", de: "Toskana", fr: "Toscane", es: "Toscana", ja: "トスカーナ", it: "Toscana" },
+    names: { tr: "İtalya", en: "Italy", de: "Italien", fr: "Italie", es: "Italia", ja: "イタリア", it: "Italia" },
     colors: ["#EDDFC6", "#C68F58", "#3F5E47", "#9C3E2E", "#722F37"],
   },
   {
@@ -248,7 +247,7 @@ const EXTRA_THEME_CATALOG = [
     tier: "plus",
     isDark: false,
     icon: "🇬🇷",
-    names: { tr: "Ege", en: "Aegean", de: "Ägäis", fr: "Égée", es: "Egeo", ja: "エーゲ海", it: "Egeo" },
+    names: { tr: "Yunanistan", en: "Greece", de: "Griechenland", fr: "Grèce", es: "Grecia", ja: "ギリシャ", it: "Grecia" },
     colors: ["#F8F4EE", "#9CA38F", "#005EB8", "#B85B40", "#3E6B47"],
   },
   {
@@ -257,7 +256,7 @@ const EXTRA_THEME_CATALOG = [
     tier: "plus",
     isDark: false,
     icon: "🇫🇷",
-    names: { tr: "Paris", en: "Paris", de: "Paris", fr: "Paris", es: "París", ja: "パリ", it: "Parigi" },
+    names: { tr: "Fransa", en: "France", de: "Frankreich", fr: "France", es: "Francia", ja: "フランス", it: "Francia" },
     colors: ["#E5DDC8", "#7E8A93", "#4A5568", "#F37021", "#5C2E2A"],
   },
   {
@@ -266,7 +265,7 @@ const EXTRA_THEME_CATALOG = [
     tier: "plus",
     isDark: false,
     icon: "🇬🇧",
-    names: { tr: "Londra", en: "London", de: "London", fr: "Londres", es: "Londres", ja: "ロンドン", it: "Londra" },
+    names: { tr: "İngiltere", en: "United Kingdom", de: "Vereinigtes Königreich", fr: "Royaume-Uni", es: "Reino Unido", ja: "イギリス", it: "Regno Unito" },
     colors: ["#F2EFE9", "#5C7A5A", "#1C3F95", "#A4262C", "#0A2351"],
   },
   {
@@ -284,7 +283,7 @@ const EXTRA_THEME_CATALOG = [
     tier: "plus",
     isDark: false,
     icon: "🇸🇪",
-    names: { tr: "İskandinavya", en: "Scandinavia", de: "Skandinavien", fr: "Scandinavie", es: "Escandinavia", ja: "北欧", it: "Scandinavia" },
+    names: { tr: "İsveç", en: "Sweden", de: "Schweden", fr: "Suède", es: "Suecia", ja: "スウェーデン", it: "Svezia" },
     colors: ["#F4F0EA", "#D5C7A7", "#3D5B49", "#D3A6A0", "#A6CEDB"],
   },
   {
@@ -487,17 +486,18 @@ function temaAciklamasiniGetir(tema, lang) {
 }
 
 const DINAMIK_TEMA_DEGISKENLERI = [
-  "--bg-page", "--bg-surface", "--bg-subtle", "--paper-dot",
-  "--text-main", "--text-muted", "--border-soft",
-  "--btn-todo-bg", "--btn-todo-text",
-  "--btn-shopping-bg", "--btn-shopping-text",
-  "--btn-notes-bg", "--btn-notes-text",
-  "--btn-budget-bg", "--btn-budget-text",
-  "--pastel-lilac", "--pastel-lilac-border",
-  "--pastel-mint", "--pastel-mint-border",
-  "--pastel-yellow", "--pastel-yellow-border",
-  "--pastel-peach", "--pastel-peach-border",
-  "--accent-lilac", "--accent-mint", "--accent-yellow", "--accent-peach",
+  "--bg-desk", "--desk-dot", "--bg-paper", "--bg-surface", "--bg-subtle", "--bg-done",
+  "--paper-dot", "--border-soft",
+  "--text-main", "--text-muted", "--note-text",
+  "--pastel-yellow", "--pastel-yellow-border", "--accent-yellow", "--btn-notes-bg", "--btn-notes-text",
+  "--pastel-lilac", "--pastel-lilac-border", "--accent-lilac",
+  "--pastel-mint", "--pastel-mint-border", "--accent-mint",
+  "--pastel-peach", "--pastel-peach-border", "--accent-budget",
+  "--composer-todo-bg", "--composer-shop-bg",
+  "--note-yellow", "--note-yellow-border",
+  "--note-lilac", "--note-lilac-border",
+  "--note-mint", "--note-mint-border",
+  "--note-peach", "--note-peach-border",
   "--danger", "--danger-soft",
   "--splash-bg", "--splash-card", "--splash-card-border", "--splash-ink",
 ];
@@ -507,18 +507,14 @@ function dinamikTemaDegiskenleriniTemizle(rootEl) {
   rootEl.style.removeProperty("color-scheme");
 }
 
-// Ekstra temalar için dengeli, göz yormayan yüksek kontrastlı CSS değişkenleri üretir
+// Ekstra temalar için dış zemin, defter kâğıdı, kart ve butonları tamamen uyumlu renklendirir
 function dinamikTemaUygula(temaId, statusMetaEl) {
   const root = document.documentElement;
   const meta = EXTRA_THEME_CATALOG.find((th) => th.id === temaId);
 
   if (!meta) {
     dinamikTemaDegiskenleriniTemizle(root);
-    if (temaId === "night") {
-      root.style.colorScheme = "dark";
-    } else {
-      root.style.colorScheme = "light";
-    }
+    root.style.colorScheme = temaId === "night" ? "dark" : "light";
     return null;
   }
 
@@ -529,132 +525,161 @@ function dinamikTemaUygula(temaId, statusMetaEl) {
   let vars;
   if (meta.customPalette) {
     const p = meta.customPalette;
+    const deskBg = _mixHex(p.secondary, "#ffffff", 0.72);
+    const paperBg = _mixHex(p.secondary, "#ffffff", 0.86);
     vars = {
-      "--bg-page": p.pageBg,
+      "--bg-desk": deskBg,
+      "--desk-dot": _mixHex(p.primary, deskBg, 0.6),
+      "--bg-paper": paperBg,
       "--bg-surface": p.surfaceBg,
       "--bg-subtle": p.subtleBg,
-      "--paper-dot": _mixHex(p.primary, p.pageBg, 0.78),
+      "--bg-done": _mixHex(p.secondary, "#ffffff", 0.88),
+      "--paper-dot": _mixHex(p.primary, paperBg, 0.78),
+      "--border-soft": p.borderSoft,
       "--text-main": p.textMain,
       "--text-muted": p.textMuted,
-      "--border-soft": p.borderSoft,
-      "--btn-todo-bg": p.primary,
-      "--btn-todo-text": "#ffffff",
-      "--btn-shopping-bg": p.success,
-      "--btn-shopping-text": "#ffffff",
+      "--note-text": p.textMain,
+      "--pastel-yellow": _mixHex(p.warm, "#ffffff", 0.82),
+      "--pastel-yellow-border": _mixHex(p.warm, "#ffffff", 0.45),
+      "--accent-yellow": _mixHex(p.warm, "#3d2600", 0.35),
       "--btn-notes-bg": p.warm,
       "--btn-notes-text": "#1a1400",
-      "--btn-budget-bg": p.danger,
-      "--btn-budget-text": "#ffffff",
-      "--pastel-lilac": _mixHex(p.secondary, "#ffffff", 0.8),
-      "--pastel-lilac-border": _mixHex(p.secondary, "#ffffff", 0.45),
-      "--pastel-mint": _mixHex(p.success, "#ffffff", 0.84),
-      "--pastel-mint-border": _mixHex(p.success, "#ffffff", 0.5),
-      "--pastel-yellow": _mixHex(p.warm, "#ffffff", 0.84),
-      "--pastel-yellow-border": _mixHex(p.warm, "#ffffff", 0.52),
-      "--pastel-peach": _mixHex(p.danger, "#ffffff", 0.86),
-      "--pastel-peach-border": _mixHex(p.danger, "#ffffff", 0.52),
+      "--pastel-lilac": _mixHex(p.secondary, "#ffffff", 0.78),
+      "--pastel-lilac-border": _mixHex(p.secondary, "#ffffff", 0.42),
       "--accent-lilac": p.primary,
+      "--pastel-mint": _mixHex(p.success, "#ffffff", 0.82),
+      "--pastel-mint-border": _mixHex(p.success, "#ffffff", 0.46),
       "--accent-mint": p.success,
-      "--accent-yellow": _mixHex(p.warm, "#3d2600", 0.35),
-      "--accent-peach": p.danger,
+      "--pastel-peach": _mixHex(p.danger, "#ffffff", 0.84),
+      "--pastel-peach-border": _mixHex(p.danger, "#ffffff", 0.48),
+      "--accent-budget": p.danger,
+      "--composer-todo-bg": `linear-gradient(180deg, ${_mixHex(p.secondary, "#ffffff", 0.84)} 0%, ${p.surfaceBg} 100%)`,
+      "--composer-shop-bg": `linear-gradient(180deg, ${_mixHex(p.success, "#ffffff", 0.86)} 0%, ${p.surfaceBg} 100%)`,
+      "--note-yellow": "#fff4d6",
+      "--note-yellow-border": "#e6b84d",
+      "--note-lilac": "#e4f2fc",
+      "--note-lilac-border": "#7abde8",
+      "--note-mint": "#dff5ec",
+      "--note-mint-border": "#5cc49c",
+      "--note-peach": "#fde9dc",
+      "--note-peach-border": "#e69464",
       "--danger": p.danger,
       "--danger-soft": _mixHex(p.danger, "#ffffff", 0.86),
-      "--splash-bg": _mixHex(p.primary, "#ffffff", 0.82),
+      "--splash-bg": deskBg,
       "--splash-card": "#ffffff",
       "--splash-card-border": p.borderSoft,
       "--splash-ink": p.primary,
     };
   } else if (isDark) {
-    const pageBg = _mixHex(c5, "#0d0f14", 0.35);
-    const surfaceBg = _mixHex(c4, "#151821", 0.42);
-    const subtleBg = _mixHex(c3, "#1b202c", 0.48);
+    const deskBg = _mixHex(c5, "#090b10", 0.48);
+    const paperBg = _mixHex(c5, "#11141c", 0.28);
+    const surfaceBg = _mixHex(c4, "#171b24", 0.42);
+    const subtleBg = _mixHex(c3, "#1f2432", 0.48);
     const b1 = _ensureReadableAccent(c1, true);
     const b2 = _ensureReadableAccent(c2, true);
     const b3 = _ensureReadableAccent(c3, true);
     const b4 = _ensureReadableAccent(c4, true);
     vars = {
-      "--bg-page": pageBg,
+      "--bg-desk": deskBg,
+      "--desk-dot": _mixHex(b1, deskBg, 0.72),
+      "--bg-paper": paperBg,
       "--bg-surface": surfaceBg,
       "--bg-subtle": subtleBg,
-      "--paper-dot": _mixHex(b1, pageBg, 0.72),
+      "--bg-done": _mixHex(c4, "#12151d", 0.56),
+      "--paper-dot": _mixHex(b1, paperBg, 0.76),
+      "--border-soft": _mixHex(b2, surfaceBg, 0.62),
       "--text-main": "#f2f0ec",
       "--text-muted": "#bbb6ad",
-      "--border-soft": _mixHex(b2, surfaceBg, 0.65),
-      "--btn-todo-bg": b1,
-      "--btn-todo-text": _contrastText(b1),
-      "--btn-shopping-bg": b2,
-      "--btn-shopping-text": _contrastText(b2),
-      "--btn-notes-bg": b3,
-      "--btn-notes-text": _contrastText(b3),
-      "--btn-budget-bg": b1,
-      "--btn-budget-text": _contrastText(b1),
-      "--pastel-lilac": _mixHex(c1, pageBg, 0.72),
-      "--pastel-lilac-border": _mixHex(b1, pageBg, 0.45),
-      "--pastel-mint": _mixHex(c2, pageBg, 0.72),
-      "--pastel-mint-border": _mixHex(b2, pageBg, 0.45),
-      "--pastel-yellow": _mixHex(c3, pageBg, 0.7),
-      "--pastel-yellow-border": _mixHex(b3, pageBg, 0.45),
-      "--pastel-peach": _mixHex(c4, pageBg, 0.68),
-      "--pastel-peach-border": _mixHex(b4, pageBg, 0.45),
-      "--accent-lilac": b1,
-      "--accent-mint": b2,
-      "--accent-yellow": b3,
-      "--accent-peach": b4,
+      "--note-text": "#e8e4dc",
+      "--pastel-yellow": _mixHex(c1, paperBg, 0.72),
+      "--pastel-yellow-border": _mixHex(b1, paperBg, 0.42),
+      "--accent-yellow": b1,
+      "--btn-notes-bg": b1,
+      "--btn-notes-text": _contrastText(b1),
+      "--pastel-lilac": _mixHex(c2, paperBg, 0.7),
+      "--pastel-lilac-border": _mixHex(b2, paperBg, 0.42),
+      "--accent-lilac": b2,
+      "--pastel-mint": _mixHex(c3, paperBg, 0.7),
+      "--pastel-mint-border": _mixHex(b3, paperBg, 0.42),
+      "--accent-mint": b3,
+      "--pastel-peach": _mixHex(c4, paperBg, 0.68),
+      "--pastel-peach-border": _mixHex(b4, paperBg, 0.42),
+      "--accent-budget": b1,
+      "--composer-todo-bg": `linear-gradient(180deg, ${_mixHex(c2, surfaceBg, 0.78)} 0%, ${surfaceBg} 100%)`,
+      "--composer-shop-bg": `linear-gradient(180deg, ${_mixHex(c3, surfaceBg, 0.78)} 0%, ${surfaceBg} 100%)`,
+      "--note-yellow": _mixHex("#d4a843", paperBg, 0.76),
+      "--note-yellow-border": _mixHex("#d4a843", paperBg, 0.46),
+      "--note-lilac": _mixHex("#9b7ede", paperBg, 0.76),
+      "--note-lilac-border": _mixHex("#9b7ede", paperBg, 0.46),
+      "--note-mint": _mixHex("#4caf82", paperBg, 0.76),
+      "--note-mint-border": _mixHex("#4caf82", paperBg, 0.46),
+      "--note-peach": _mixHex("#e07a5f", paperBg, 0.76),
+      "--note-peach-border": _mixHex("#e07a5f", paperBg, 0.46),
       "--danger": "#f28482",
       "--danger-soft": "#3a2124",
-      "--splash-bg": pageBg,
+      "--splash-bg": paperBg,
       "--splash-card": surfaceBg,
-      "--splash-card-border": _mixHex(b1, surfaceBg, 0.6),
+      "--splash-card-border": _mixHex(b1, surfaceBg, 0.58),
       "--splash-ink": b1,
     };
   } else {
-    const pageBg = _luminance(c1) > 0.72 ? _mixHex(c1, "#ffffff", 0.35) : _mixHex(c1, "#fcfbf8", 0.85);
-    const surfaceBg = _mixHex(pageBg, "#ffffff", 0.72);
-    const subtleBg = _mixHex(c2, "#ffffff", 0.8);
+    // Temanın ana karakterini tüm defter fonuna yansıtan sıcak ve dengeli zeminler
+    const deskBg = _luminance(c2) > 0.45 ? _mixHex(c2, "#ffffff", 0.45) : _mixHex(c2, "#f8f6f2", 0.68);
+    const paperBg = _luminance(c1) > 0.65 ? _mixHex(c1, "#ffffff", 0.16) : _mixHex(c1, "#fcfbf8", 0.72);
+    const surfaceBg = _mixHex(paperBg, "#ffffff", 0.68);
+    const subtleBg = _mixHex(c2, "#ffffff", 0.72);
     const accent1 = _ensureReadableAccent(c3, false);
     const accent2 = _ensureReadableAccent(c4, false);
     const accent3 = _ensureReadableAccent(c5, false);
     const accent4 = _ensureReadableAccent(c2, false);
     vars = {
-      "--bg-page": pageBg,
+      "--bg-desk": deskBg,
+      "--desk-dot": _mixHex(accent1, deskBg, 0.55),
+      "--bg-paper": paperBg,
       "--bg-surface": surfaceBg,
       "--bg-subtle": subtleBg,
-      "--paper-dot": _mixHex(accent1, pageBg, 0.78),
+      "--bg-done": _mixHex(c1, paperBg, 0.55),
+      "--paper-dot": _mixHex(accent1, paperBg, 0.74),
+      "--border-soft": _mixHex(accent3, "#ffffff", 0.66),
       "--text-main": "#23201c",
-      "--text-muted": "#5d574f",
-      "--border-soft": _mixHex(accent3, "#ffffff", 0.72),
-      "--btn-todo-bg": accent1,
-      "--btn-todo-text": _contrastText(accent1),
-      "--btn-shopping-bg": accent3,
-      "--btn-shopping-text": _contrastText(accent3),
+      "--text-muted": "#5a544c",
+      "--note-text": "#2e2a25",
+      "--pastel-yellow": _mixHex(c1, "#ffffff", 0.52),
+      "--pastel-yellow-border": _mixHex(c2, "#ffffff", 0.36),
+      "--accent-yellow": accent4,
       "--btn-notes-bg": accent2,
       "--btn-notes-text": _contrastText(accent2),
-      "--btn-budget-bg": accent4,
-      "--btn-budget-text": _contrastText(accent4),
-      "--pastel-lilac": _mixHex(c3, "#ffffff", 0.84),
-      "--pastel-lilac-border": _mixHex(c3, "#ffffff", 0.56),
-      "--pastel-mint": _mixHex(c5, "#ffffff", 0.85),
-      "--pastel-mint-border": _mixHex(c5, "#ffffff", 0.56),
-      "--pastel-yellow": _mixHex(c1, "#ffffff", 0.76),
-      "--pastel-yellow-border": _mixHex(c2, "#ffffff", 0.52),
-      "--pastel-peach": _mixHex(c4, "#ffffff", 0.84),
-      "--pastel-peach-border": _mixHex(c4, "#ffffff", 0.56),
+      "--pastel-lilac": _mixHex(c3, "#ffffff", 0.78),
+      "--pastel-lilac-border": _mixHex(c3, "#ffffff", 0.48),
       "--accent-lilac": accent1,
+      "--pastel-mint": _mixHex(c5, "#ffffff", 0.8),
+      "--pastel-mint-border": _mixHex(c5, "#ffffff", 0.48),
       "--accent-mint": accent3,
-      "--accent-yellow": accent4,
-      "--accent-peach": accent2,
+      "--pastel-peach": _mixHex(c4, "#ffffff", 0.78),
+      "--pastel-peach-border": _mixHex(c4, "#ffffff", 0.48),
+      "--accent-budget": accent2,
+      "--composer-todo-bg": `linear-gradient(180deg, ${_mixHex(c3, "#ffffff", 0.86)} 0%, ${surfaceBg} 100%)`,
+      "--composer-shop-bg": `linear-gradient(180deg, ${_mixHex(c5, "#ffffff", 0.86)} 0%, ${surfaceBg} 100%)`,
+      "--note-yellow": "#f5edd6",
+      "--note-yellow-border": "#e0d1a8",
+      "--note-lilac": "#ebe7f2",
+      "--note-lilac-border": "#d2c8e0",
+      "--note-mint": "#e3efe7",
+      "--note-mint-border": "#c2d9c9",
+      "--note-peach": "#f5e5dd",
+      "--note-peach-border": "#e1c3b4",
       "--danger": "#b8443e",
       "--danger-soft": "#faebe9",
-      "--splash-bg": _mixHex(c2, "#ffffff", 0.65),
+      "--splash-bg": deskBg,
       "--splash-card": surfaceBg,
-      "--splash-card-border": _mixHex(c3, "#ffffff", 0.6),
+      "--splash-card-border": _mixHex(c3, "#ffffff", 0.56),
       "--splash-ink": accent3,
     };
   }
 
   Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
   if (statusMetaEl) {
-    statusMetaEl.setAttribute("content", vars["--bg-page"]);
+    statusMetaEl.setAttribute("content", vars["--bg-paper"]);
   }
-  return vars["--bg-page"];
+  return vars["--bg-paper"];
 }

@@ -4242,8 +4242,8 @@ body.keyboard-open .bottom-nav {
 }
 
 .pin-dot.is-filled {
-  background: var(--btn-budget-bg);
-  border-color: var(--btn-budget-bg);
+  background: var(--accent-budget);
+  border-color: var(--accent-budget);
   transform: scale(1.1);
 }
 
