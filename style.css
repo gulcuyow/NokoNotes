@@ -3943,3 +3943,355 @@ body.is-reordering {
   padding: 12px 16px;
   font-size: 0.94rem;
 }
+
+/* ==================== KOYU TEMA SELECT KONTRASTI, KLAVYE ALT MENÜ VE iPHONE UYUMU ==================== */
+[data-theme="night"],
+[data-theme="nightsky"],
+[data-theme="space"],
+[data-theme="halloween"],
+[data-theme="is_iceland"] {
+  color-scheme: dark;
+}
+
+select,
+select.text-input,
+select.note-title-input,
+.tx-category-select,
+.unit-select,
+.shopping-edit-unit-select {
+  color: var(--text-main) !important;
+  background-color: var(--bg-surface);
+  -webkit-text-fill-color: var(--text-main);
+}
+
+select option,
+select optgroup {
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+}
+
+input[type="date"] {
+  color: var(--text-main);
+  -webkit-text-fill-color: var(--text-main);
+}
+
+/* Mobil klavye açılınca alt menü klavyeyle yukarı çıkmasın (Android & iPhone) */
+body.keyboard-open .bottom-nav {
+  display: none !important;
+}
+
+/* Dar ekranlarda alt menü 5 sekme taşmadan dengeli sığsın ("Yapılacaklar" kırpılmasın) */
+.bottom-nav:not(.is-shopping-mode) {
+  justify-content: space-between;
+  gap: 2px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.bottom-nav:not(.is-shopping-mode) .nav-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 2px;
+}
+
+.bottom-nav:not(.is-shopping-mode) .nav-label {
+  font-size: 0.68rem;
+  max-width: 100%;
+}
+
+/* iPhone (iOS Safari) odaklanma yakınlaştırmasını önle ve sürükleme tutamağını pürüzsüzleştir */
+@supports (-webkit-touch-callout: none) {
+  .drag-handle {
+    -webkit-touch-callout: none;
+  }
+  input.text-input,
+  input.note-title-input,
+  textarea.note-body-input,
+  select.text-input,
+  select.note-title-input {
+    font-size: max(16px, 0.94rem);
+  }
+}
+
+/* ==================== TEMA KOLEKSİYON SEKMELERİ, PLUS ÖNİZLEME & BÜTÇE KİLİDİ ==================== */
+.theme-group-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 8px;
+  margin-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.theme-group-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.theme-group-pill {
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1.5px solid var(--border-soft);
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.theme-group-pill.is-active {
+  background: var(--btn-todo-bg);
+  color: var(--btn-todo-text);
+  border-color: transparent;
+}
+
+.tier-badge.tier-plus {
+  background: var(--pastel-yellow);
+  color: var(--accent-yellow);
+  border: 1px solid var(--pastel-yellow-border);
+}
+
+.theme-card.is-locked-theme {
+  position: relative;
+}
+
+.theme-card.is-locked-theme::after {
+  content: "🔒";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 0.74rem;
+  opacity: 0.78;
+}
+
+.theme-preview-banner {
+  position: sticky;
+  top: 6px;
+  z-index: 60;
+  margin: 8px 12px 0;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--accent-lilac);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.theme-preview-banner[hidden] {
+  display: none;
+}
+
+.theme-preview-text {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.theme-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.theme-preview-unlock {
+  background: var(--btn-todo-bg) !important;
+  color: var(--btn-todo-text) !important;
+  border-color: transparent !important;
+}
+
+.plus-modal-card {
+  max-width: 360px;
+}
+
+.plus-modal-subtitle {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.plus-feature-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+.plus-feature-list li {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.plus-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plus-test-hint {
+  margin: 10px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.plus-manage-btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.budget-lock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.budget-lock-actions > button {
+  flex: 1 1 120px;
+}
+
+.bio-pref-row {
+  margin-top: 10px;
+}
+
+.vault-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Bütçe PIN Kilidi Ekranı & Tuş Takımı */
+.budget-lock-screen {
+  padding: 20px 6px 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.budget-lock-screen[hidden],
+#budget-unlocked-content[hidden] {
+  display: none;
+}
+
+.budget-lock-card {
+  width: 100%;
+  max-width: 320px;
+  padding: 24px 18px 20px;
+  border-radius: 24px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-soft);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.budget-lock-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--pastel-peach);
+  border: 1.5px solid var(--pastel-peach-border);
+  display: grid;
+  place-items: center;
+  font-size: 1.65rem;
+}
+
+.budget-lock-title {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.budget-lock-hint {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.pin-dots {
+  display: flex;
+  gap: 14px;
+  margin: 8px 0 4px;
+  justify-content: center;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border-soft);
+  background: transparent;
+  transition: all 0.14s ease;
+}
+
+.pin-dot.is-filled {
+  background: var(--btn-budget-bg);
+  border-color: var(--btn-budget-bg);
+  transform: scale(1.1);
+}
+
+.pin-error-msg {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--danger);
+  margin: 0;
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 66px);
+  gap: 10px;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.pin-key {
+  width: 66px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-soft);
+  color: var(--text-main);
+  font-size: 1.2rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.pin-key:active {
+  transform: scale(0.94);
+  background: var(--pastel-peach);
+}
+
+.pin-key-spacer {
+  width: 66px;
+  height: 54px;
+}
+
+.bio-text-btn {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.pin-modal-card {
+  max-width: 320px;
+  text-align: center;
+}

@@ -340,7 +340,44 @@ function limitRenkSinifi(pct) {
 
 // ==================== ANA ÇİZİM (RENDER) ====================
 
+function butceKilitDurumunuUygula() {
+  const lockScreen = document.getElementById("budget-lock-screen");
+  const unlockedWrap = document.getElementById("budget-unlocked-content");
+  const lockNowBtn = document.getElementById("budget-lock-now-btn");
+  const kilitKurulu = Boolean(
+    state.data.settings.budgetLockEnabled && state.data.settings.budgetPinHash
+  );
+  const kilitli =
+    typeof butceKilitliMi === "function" && butceKilitliMi(state.data.settings);
+
+  if (lockNowBtn) {
+    lockNowBtn.hidden = !kilitKurulu;
+  }
+  if (lockScreen) {
+    lockScreen.hidden = !kilitli;
+  }
+  if (unlockedWrap) {
+    unlockedWrap.hidden = kilitli;
+  }
+
+  if (kilitli) {
+    if (state.activeTab === "budget" && typeof searchBox !== "undefined" && searchBox) {
+      searchBox.hidden = true;
+    }
+    const bioVar = Boolean(
+      state.data.settings.budgetBioEnabled && state.data.settings.budgetBioCredId
+    );
+    const bioKeyBtn = document.getElementById("budget-bio-unlock-btn");
+    const bioTextBtn = document.getElementById("budget-bio-text-btn");
+    if (bioKeyBtn) bioKeyBtn.hidden = !bioVar;
+    if (bioTextBtn) bioTextBtn.hidden = !bioVar;
+  }
+  return kilitli;
+}
+
 function butceEkraniniCiz() {
+  if (butceKilitDurumunuUygula()) return;
+
   const monthsView = document.getElementById("budget-months-view");
   const detailView = document.getElementById("budget-detail-view");
   if (!monthsView || !detailView) return;
@@ -611,7 +648,7 @@ function ayDetayiniCiz(monthKey) {
   document.getElementById("surplus-actions-bar").hidden = s.cashInHand <= 0;
 
   girisFormunuCiz();
-  notOnerileriniGuncelle();
+  butceNotOnerileriniGuncelle(false);
 
   const prevKey = ayEkle(monthKey, -1);
   const prevRecurring = state.data.budget.transactions.filter(
@@ -800,21 +837,58 @@ function taksitOnizlemeyiGuncelle() {
   });
 }
 
-function notOnerileriniGuncelle() {
-  const datalist = document.getElementById("budget-note-suggestions");
-  if (!datalist) return;
-  const benzersiz = new Set();
+function butceNotOnerileriniGuncelle(zorlaGoster = false) {
+  const chipsWrap = document.getElementById("budget-note-chips");
+  const noteInput = document.getElementById("tx-note-input");
+  if (!chipsWrap || !noteInput) return;
+
+  const aranan = kucukHarf(noteInput.value);
+  if (!zorlaGoster && !aranan) {
+    chipsWrap.hidden = true;
+    chipsWrap.innerHTML = "";
+    return;
+  }
+
+  const benzersiz = [];
+  const gorulen = new Set();
   state.data.budget.transactions.forEach((tx) => {
-    if (tx.note && tx.note.trim()) benzersiz.add(tx.note.trim());
+    const temiz = (tx.note || "").trim();
+    if (!temiz) return;
+    const key = kucukHarf(temiz);
+    if (gorulen.has(key)) return;
+    gorulen.add(key);
+    benzersiz.push(temiz);
   });
-  datalist.innerHTML = "";
-  Array.from(benzersiz)
-    .slice(0, 60)
-    .forEach((notMetni) => {
-      const opt = document.createElement("option");
-      opt.value = notMetni;
-      datalist.appendChild(opt);
+
+  const eslesen = benzersiz
+    .filter((metin) => {
+      const k = kucukHarf(metin);
+      if (aranan && k === aranan) return false;
+      return !aranan || k.includes(aranan);
+    })
+    .slice(0, 6);
+
+  chipsWrap.innerHTML = "";
+  if (eslesen.length === 0) {
+    chipsWrap.hidden = true;
+    return;
+  }
+
+  eslesen.forEach((metin) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "suggestion-chip";
+    chip.textContent = metin;
+    chip.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      noteInput.value = metin;
+      chipsWrap.hidden = true;
+      chipsWrap.innerHTML = "";
+      noteInput.focus();
     });
+    chipsWrap.appendChild(chip);
+  });
+  chipsWrap.hidden = false;
 }
 
 function grafigiCiz(txList, type) {
@@ -1856,6 +1930,31 @@ function butceOlaylariniBagla() {
   document.getElementById("tx-vault-select").addEventListener("change", kumbaraMiktarKutusunuAyarla);
   document.getElementById("tx-amount-input").addEventListener("input", taksitOnizlemeyiGuncelle);
   document.getElementById("budget-tx-form").addEventListener("submit", islemEkle);
+
+  // Bütçe açıklama önerileri (input'un altında, klavye veya kutu üstüne binmez)
+  const txNoteInput = document.getElementById("tx-note-input");
+  const budgetNoteChips = document.getElementById("budget-note-chips");
+  if (txNoteInput && budgetNoteChips) {
+    txNoteInput.addEventListener("input", () => butceNotOnerileriniGuncelle(false));
+    txNoteInput.addEventListener("focus", () => butceNotOnerileriniGuncelle(true));
+    txNoteInput.addEventListener("blur", () => {
+      setTimeout(() => {
+        budgetNoteChips.hidden = true;
+      }, 150);
+    });
+  }
+
+  // Bütçe Kilidi: Hızlı tekrar kilitle butonu
+  const lockNowBtn = document.getElementById("budget-lock-now-btn");
+  if (lockNowBtn) {
+    lockNowBtn.addEventListener("click", () => {
+      if (typeof butceyiTekrarKilitle === "function") {
+        butceyiTekrarKilitle();
+        butceEkraniniCiz();
+        ustBilgiyiGuncelle();
+      }
+    });
+  }
 
   // Alt görünüm sekmeleri & işlem filtreleri
   document.querySelectorAll("[data-budget-view]").forEach((btn) => {

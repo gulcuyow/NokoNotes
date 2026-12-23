@@ -18,15 +18,19 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-theme="day">
-  <!-- İlk boyamadan önce kayıtlı temayı uygula (Gece modunda beyaz ışık patlamasını önler) -->
+  <!-- İlk boyamadan önce kayıtlı temayı uygula (Koyu temalarda beyaz ışık patlamasını önler) -->
   <script>
     try {
       var _raw = localStorage.getItem("listele_beni_veriler_v1");
       if (_raw) {
         var _p = JSON.parse(_raw);
         var _t = _p && _p.settings && _p.settings.theme;
-        if (_t && /^(day|night|spring|summer|autumn|winter)$/.test(_t)) {
+        if (_t && /^[a-z0-9_]+$/.test(_t)) {
           document.body.dataset.theme = _t;
+          if (/^(night|nightsky|space|halloween|is_iceland)$/.test(_t)) {
+            document.documentElement.style.colorScheme = "dark";
+            document.body.style.backgroundColor = "#14161d";
+          }
         }
       }
     } catch (_) {}
@@ -63,6 +67,15 @@
         </button>
       </div>
       <button type="button" id="vault-tip-close" class="vault-tip-close" aria-label="Close">✕</button>
+    </div>
+
+    <!-- 10 Saniyelik Plus Tema Canlı Önizleme Çubuğu -->
+    <div id="theme-preview-banner" class="theme-preview-banner" hidden role="status" aria-live="polite">
+      <span id="theme-preview-text" class="theme-preview-text"></span>
+      <div class="theme-preview-actions">
+        <button type="button" id="theme-preview-unlock-btn" class="mini-chip-btn theme-preview-unlock" data-i18n="plus.previewUnlockBtn">Plus'ı Aç</button>
+        <button type="button" id="theme-preview-close-btn" class="vault-tip-close" aria-label="Close">✕</button>
+      </div>
     </div>
 
     <!-- ==================== ÜST BAŞLIK (HEADER) ==================== -->
@@ -293,13 +306,47 @@
 
       <!-- 4. SEKME: BÜTÇE, TAKSİT VE BİRİKİM -->
       <section id="panel-budget" class="tab-panel" data-panel="budget" hidden>
+        <!-- BÜTÇE KİLİT EKRANI (4 Haneli PIN + Parmak İzi / Yüz Tanıma) -->
+        <div id="budget-lock-screen" class="budget-lock-screen" hidden>
+          <div class="budget-lock-card">
+            <div class="budget-lock-icon" aria-hidden="true">🔒</div>
+            <h2 class="budget-lock-title" data-i18n="budgetLock.enterPinTitle">Bütçe Kilitli</h2>
+            <p class="budget-lock-hint" data-i18n="budgetLock.enterPinHint">Devam etmek için 4 haneli PIN kodunu gir</p>
+            <div class="pin-dots" id="budget-pin-dots" aria-hidden="true">
+              <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+            </div>
+            <p id="budget-pin-error" class="pin-error-msg" hidden></p>
+            <div class="pin-keypad" id="budget-pin-keypad">
+              <button type="button" class="pin-key" data-pin-key="1">1</button>
+              <button type="button" class="pin-key" data-pin-key="2">2</button>
+              <button type="button" class="pin-key" data-pin-key="3">3</button>
+              <button type="button" class="pin-key" data-pin-key="4">4</button>
+              <button type="button" class="pin-key" data-pin-key="5">5</button>
+              <button type="button" class="pin-key" data-pin-key="6">6</button>
+              <button type="button" class="pin-key" data-pin-key="7">7</button>
+              <button type="button" class="pin-key" data-pin-key="8">8</button>
+              <button type="button" class="pin-key" data-pin-key="9">9</button>
+              <button type="button" class="pin-key pin-key-bio" id="budget-bio-unlock-btn" hidden aria-label="Biometric">👆</button>
+              <button type="button" class="pin-key" data-pin-key="0">0</button>
+              <button type="button" class="pin-key pin-key-back" data-pin-key="back" aria-label="Delete">⌫</button>
+            </div>
+            <button type="button" id="budget-bio-text-btn" class="btn-secondary bio-text-btn" data-i18n="budgetLock.bioBtn" hidden>
+              👆 Parmak İzi / Yüz Tanıma
+            </button>
+          </div>
+        </div>
+
+        <div id="budget-unlocked-content">
         <!-- SEVİYE 1: BİRİKİM KUMBARASI + YILLARA GÖRE AYLAR -->
         <div id="budget-months-view">
           <!-- Birikim & Yatırım Kumbarası -->
           <div class="vault-card">
             <div class="vault-header">
               <h2 class="vault-title">🏦 <span data-i18n="budget.vaultTitle">Birikim & Yatırım</span></h2>
-              <button type="button" id="open-vault-modal" class="mini-chip-btn" data-i18n="budget.vaultAddBtn">+ Ekle</button>
+              <div class="vault-header-actions">
+                <button type="button" id="budget-lock-now-btn" class="mini-chip-btn" data-i18n="budgetLock.lockNowBtn" hidden>🔒 Kilitle</button>
+                <button type="button" id="open-vault-modal" class="mini-chip-btn" data-i18n="budget.vaultAddBtn">+ Ekle</button>
+              </div>
             </div>
             <div id="vault-grid" class="vault-grid"></div>
             <p id="vault-empty" class="vault-empty" data-i18n="budget.vaultEmpty" hidden></p>
@@ -398,12 +445,11 @@
               type="text"
               id="tx-note-input"
               class="text-input tx-note-full"
-              list="budget-note-suggestions"
               data-i18n-placeholder="budget.notePlaceholder"
               maxlength="80"
               autocomplete="off"
             />
-            <datalist id="budget-note-suggestions"></datalist>
+            <div id="budget-note-chips" class="shopping-suggestions" hidden role="listbox"></div>
 
             <!-- Sade tek satır Kategori seçici + Yeni kategori ekleme -->
             <div class="tx-category-bar">
@@ -475,6 +521,7 @@
             <p id="budget-tx-empty" class="budget-empty-note" data-i18n="budget.emptyTxList" hidden></p>
           </div>
         </div>
+        </div>
       </section>
 
       <!-- 5. SEKME: PROFİL VE AYARLAR -->
@@ -515,14 +562,16 @@
             </div>
           </div>
 
-          <!-- Tema Galerisi -->
+          <!-- Tema Galerisi (Kategorilere Ayrılmış 42 Tema) -->
           <div class="settings-card">
             <div class="settings-title-row">
               <h2 class="settings-title" data-i18n="profile.themeSectionTitle">Tema Galerisi</h2>
+              <span id="plus-status-pill" class="tier-badge tier-free">Ücretsiz</span>
             </div>
             <p class="settings-hint" data-i18n="profile.themeSectionHint"></p>
+            <div class="theme-group-tabs" id="theme-group-tabs" role="tablist"></div>
             <div class="theme-grid" id="theme-grid">
-              <!-- 6 Modüler Tema Kartı -->
+              <!-- Seçili koleksiyonun tema kartları -->
             </div>
             <!-- Açılış Sesi & Animasyon Önizleme -->
             <div class="splash-pref-row">
@@ -538,6 +587,36 @@
                 ▶ İzle
               </button>
             </div>
+          </div>
+
+          <!-- NokoNotes Plus & Bütçe Kilidi -->
+          <div class="settings-card">
+            <div class="settings-title-row">
+              <h2 class="settings-title" data-i18n="budgetLock.sectionTitle">🔒 Bütçe Kilidi</h2>
+              <span class="tier-badge tier-plus" data-i18n="profile.tierPlus">✨ Plus</span>
+            </div>
+            <p class="settings-hint" data-i18n="budgetLock.sectionHint"></p>
+            <div class="budget-lock-actions" id="budget-lock-profile-actions">
+              <button type="button" id="setup-budget-lock-btn" class="backup-btn" data-i18n="budgetLock.enableBtn">
+                🔒 Bütçe Kilidi Kur
+              </button>
+              <button type="button" id="change-budget-pin-btn" class="backup-btn" data-i18n="budgetLock.changePinBtn" hidden>
+                PIN Değiştir
+              </button>
+              <button type="button" id="disable-budget-lock-btn" class="btn-danger" data-i18n="budgetLock.disableBtn" hidden>
+                Kilidi Kapat
+              </button>
+            </div>
+            <label class="toggle-row bio-pref-row" id="bio-toggle-row" for="budget-bio-toggle" hidden>
+              <div class="toggle-text">
+                <strong data-i18n="budgetLock.bioLabel">Parmak izi / Yüz tanıma ile aç</strong>
+              </div>
+              <input type="checkbox" id="budget-bio-toggle" class="toggle-input" />
+              <span class="toggle-slider" aria-hidden="true"></span>
+            </label>
+            <button type="button" id="open-plus-modal-btn" class="backup-btn plus-manage-btn" data-i18n="plus.manageBtn">
+              ✨ Plus Özelliklerini Gör
+            </button>
           </div>
 
           <!-- Yazı Boyutu (Yaşlı ve gözlüklü kullanıcılar için okuma rahatlığı) -->
@@ -597,7 +676,7 @@
           </div>
 
           <!-- Uygulama Sürüm Bilgisi -->
-          <p class="app-version-footer" id="app-version-footer">NokoNotes · v2.1.0</p>
+          <p class="app-version-footer" id="app-version-footer">NokoNotes · v2.2.0</p>
         </div>
       </section>
     </main>
@@ -881,7 +960,7 @@
           <input type="number" step="any" min="0" inputmode="decimal" id="edit-tx-amount" class="note-title-input" required />
           <input type="date" id="edit-tx-date" class="note-title-input" />
         </div>
-        <input type="text" id="edit-tx-note" class="note-title-input" list="budget-note-suggestions" maxlength="80" autocomplete="off" />
+        <input type="text" id="edit-tx-note" class="note-title-input" maxlength="80" autocomplete="off" />
         <select id="edit-tx-category" class="note-title-input"></select>
         <div id="edit-tx-expense-fields" class="tx-expense-only">
           <div class="pay-method-row">
@@ -978,8 +1057,64 @@
     </div>
   </div>
 
-  <!-- Önce dil sözlüğü, akıllı reyon, bütçe, sürükle-bırak ve en son ana uygulama yüklenir -->
+  <!-- ==================== NOKONOTES PLUS TANITIM & ÖNİZLEME PENCERESİ ==================== -->
+  <div id="plus-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="plus-modal-title">
+    <div class="modal-card modal-card-neutral plus-modal-card">
+      <div class="modal-header">
+        <h2 id="plus-modal-title" data-i18n="plus.title">NokoNotes Plus</h2>
+        <button type="button" id="close-plus-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="plus-modal-subtitle" data-i18n="plus.subtitle"></p>
+      <ul class="plus-feature-list">
+        <li data-i18n="plus.featThemes">🎨 35+ Özel & Dünya Ülkeleri Teması</li>
+        <li data-i18n="plus.featLock">🔒 Bütçe Kilidi (PIN + Parmak İzi / Yüz Tanıma)</li>
+        <li data-i18n="plus.featReminders">🔔 Yakında: Takvim Saat & Bildirimleri</li>
+      </ul>
+      <div class="plus-modal-actions">
+        <button type="button" id="plus-preview-theme-btn" class="btn-secondary dialog-choice-btn" data-i18n="plus.preview10sBtn" hidden>
+          ✨ 10 sn Canlı Önizle
+        </button>
+        <button type="button" id="plus-test-toggle-btn" class="btn-primary btn-shopping dialog-choice-btn" data-i18n="plus.testEnableBtn">
+          Test Modu: Plus'ı Ücretsiz Aç
+        </button>
+      </div>
+      <p class="plus-test-hint" data-i18n="plus.testHint"></p>
+    </div>
+  </div>
+
+  <!-- ==================== 4 HANELİ PIN AYARLAMA / DEĞİŞTİRME PENCERESİ ==================== -->
+  <div id="pin-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+    <div class="modal-card modal-card-neutral pin-modal-card">
+      <div class="modal-header">
+        <h2 id="pin-modal-title">PIN</h2>
+        <button type="button" id="close-pin-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="pin-dots" id="pin-modal-dots" aria-hidden="true">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+      <p id="pin-modal-error" class="pin-error-msg" hidden></p>
+      <div class="pin-keypad" id="pin-modal-keypad">
+        <button type="button" class="pin-key" data-pin-key="1">1</button>
+        <button type="button" class="pin-key" data-pin-key="2">2</button>
+        <button type="button" class="pin-key" data-pin-key="3">3</button>
+        <button type="button" class="pin-key" data-pin-key="4">4</button>
+        <button type="button" class="pin-key" data-pin-key="5">5</button>
+        <button type="button" class="pin-key" data-pin-key="6">6</button>
+        <button type="button" class="pin-key" data-pin-key="7">7</button>
+        <button type="button" class="pin-key" data-pin-key="8">8</button>
+        <button type="button" class="pin-key" data-pin-key="9">9</button>
+        <span class="pin-key-spacer" aria-hidden="true"></span>
+        <button type="button" class="pin-key" data-pin-key="0">0</button>
+        <button type="button" class="pin-key pin-key-back" data-pin-key="back" aria-label="Delete">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Önce dil sözlüğü, tema motoru, Plus kapısı, bütçe kilidi, akıllı reyon, bütçe, sürükle-bırak ve en son ana uygulama yüklenir -->
   <script src="i18n.js"></script>
+  <script src="themes.js"></script>
+  <script src="entitlements.js"></script>
+  <script src="budget-lock.js"></script>
   <script src="shopping-smart.js"></script>
   <script src="budget.js"></script>
   <script src="reorder.js"></script>

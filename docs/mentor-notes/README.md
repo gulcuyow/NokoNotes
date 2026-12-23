@@ -91,7 +91,7 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
 - [ ] **`M-16` · Büyük dosyaları kademeli olarak düzenli parçalara ayır (Temiz Kod & SOLID)**  
   *Ne olur?* Ana dosyalar oldukça büyüdü. İleride yeni özellikler eklerken Antigravity'nin hata yapmaması ve uygulamanın kolay gelişmesi için hesaplama, veri kaydı, pencere yönetimi ve ekran çizimi gibi kısımlar zamanla düzenli, küçük parçalara ayrılabilir.
 
-- [ ] **`M-17` · "NokoNotes Plus" (Premium) için temiz özellik kapısı altyapısı kur**  
+- [x] **`M-17` · "NokoNotes Plus" (Premium) için temiz özellik kapısı altyapısı kur** *(v2.2.0'da tamamlandı)*  
   *Ne olur?* Mağazadan gelir elde etmek istediğinde (ör. özel temalar, parmak izi kilidi, yıllık bütçe grafiği, sınırsız kumbara/liste gibi) hangi özelliğin ücretsiz, hangisinin Plus olduğunu tek bir düzenli listeden yönetebileceğin temiz bir temel kurulur. İleride Google Play ödeme sistemi eklendiğinde hiçbir ekranı baştan yazmadan tek noktadan bağlanır. Detaylı fikirler [monetization-guide.md](monetization-guide.md) içinde!
 
 ---

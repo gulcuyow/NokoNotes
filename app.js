@@ -4,7 +4,7 @@
    Adım 2: Seçenek A Dönüşen Alt Çubuk, Özel Alışveriş Listeleri & Akıllı Reyon
    ========================================================================== */
 
-const APP_VERSION = "2.1.0";
+const APP_VERSION = "2.2.0";
 const STORAGE_KEY = "listele_beni_veriler_v1";
 const VARSAYILAN_SEKME_SIRASI = ["todo", "shopping", "notes", "budget"];
 const AVATARLAR = [
@@ -60,18 +60,22 @@ function varsayilanVerilerOlustur(lang = detectBrowserLanguage()) {
       fontSize: "normal",
       splashSound: true,
       privacyAcknowledged: false,
+      budgetLockEnabled: false,
+      budgetPinHash: "",
+      budgetBioEnabled: false,
+      budgetBioCredId: "",
     },
   };
 }
 
-// Eski tema adlarını yeni 6 tema adına (Gündüz, Gece, 4 Mevsim) uyarlar
+// Eski ve yeni tüm tema kimliklerini doğrular (42 tema desteği)
 function temayiNormalizeEt(temaId) {
+  if (typeof temaGecerliMi === "function" && temaGecerliMi(temaId)) return temaId;
   if (THEMES.some((th) => th.id === temaId)) return temaId;
   const eslestirme = {
     pastel: "day",
     sparkle: "summer",
     christmas: "winter",
-    halloween: "autumn",
   };
   return eslestirme[temaId] || "day";
 }
@@ -96,6 +100,10 @@ const state = {
   editingCategoryItemId: null,
   editingShoppingItemId: null,
   todayDrawerOpen: true,
+  activeThemeGroup: "free",
+  previewThemeId: null,
+  previewSecondsLeft: 0,
+  pendingPlusThemeId: null,
 };
 
 state.activeTab = state.data.settings.tabOrder[0] || "todo";
@@ -238,7 +246,34 @@ const profileNameInput = document.getElementById("profile-name-input");
 const avatarGrid = document.getElementById("avatar-grid");
 const languageGrid = document.getElementById("language-grid");
 const currencyRow = document.getElementById("currency-row");
+const themeGroupTabs = document.getElementById("theme-group-tabs");
 const themeGrid = document.getElementById("theme-grid");
+const plusStatusPill = document.getElementById("plus-status-pill");
+const themePreviewBanner = document.getElementById("theme-preview-banner");
+const themePreviewText = document.getElementById("theme-preview-text");
+const themePreviewUnlockBtn = document.getElementById("theme-preview-unlock-btn");
+const themePreviewCloseBtn = document.getElementById("theme-preview-close-btn");
+const setupBudgetLockBtn = document.getElementById("setup-budget-lock-btn");
+const changeBudgetPinBtn = document.getElementById("change-budget-pin-btn");
+const disableBudgetLockBtn = document.getElementById("disable-budget-lock-btn");
+const bioToggleRow = document.getElementById("bio-toggle-row");
+const budgetBioToggle = document.getElementById("budget-bio-toggle");
+const openPlusModalBtn = document.getElementById("open-plus-modal-btn");
+const plusModal = document.getElementById("plus-modal");
+const closePlusModalBtn = document.getElementById("close-plus-modal");
+const plusPreviewThemeBtn = document.getElementById("plus-preview-theme-btn");
+const plusTestToggleBtn = document.getElementById("plus-test-toggle-btn");
+const pinModal = document.getElementById("pin-modal");
+const pinModalTitle = document.getElementById("pin-modal-title");
+const closePinModalBtn = document.getElementById("close-pin-modal");
+const pinModalDots = document.getElementById("pin-modal-dots");
+const pinModalError = document.getElementById("pin-modal-error");
+const pinModalKeypad = document.getElementById("pin-modal-keypad");
+const budgetPinDots = document.getElementById("budget-pin-dots");
+const budgetPinError = document.getElementById("budget-pin-error");
+const budgetPinKeypad = document.getElementById("budget-pin-keypad");
+const budgetBioUnlockBtn = document.getElementById("budget-bio-unlock-btn");
+const budgetBioTextBtn = document.getElementById("budget-bio-text-btn");
 const fontSizeGrid = document.getElementById("font-size-grid");
 const autoSortToggle = document.getElementById("auto-sort-toggle");
 const splashSoundToggle = document.getElementById("splash-sound-toggle");
@@ -513,6 +548,10 @@ function veriyiNormalizeEt(cozulmus) {
         : "normal",
       splashSound: kayitliAyarlar.splashSound !== false,
       privacyAcknowledged: Boolean(kayitliAyarlar.privacyAcknowledged),
+      budgetLockEnabled: Boolean(kayitliAyarlar.budgetLockEnabled),
+      budgetPinHash: typeof kayitliAyarlar.budgetPinHash === "string" ? kayitliAyarlar.budgetPinHash : "",
+      budgetBioEnabled: Boolean(kayitliAyarlar.budgetBioEnabled),
+      budgetBioCredId: typeof kayitliAyarlar.budgetBioCredId === "string" ? kayitliAyarlar.budgetBioCredId : "",
     },
   };
 }
@@ -563,12 +602,23 @@ const THEME_STATUS_COLORS = {
 };
 
 function temayiUygula() {
-  const tema = temayiNormalizeEt(state.data.settings.theme);
+  let tema = state.previewThemeId
+    ? temayiNormalizeEt(state.previewThemeId)
+    : temayiNormalizeEt(state.data.settings.theme);
+
+  if (!state.previewThemeId && typeof isThemeUnlocked === "function" && !isThemeUnlocked(tema)) {
+    tema = "day";
+  }
+
   document.body.dataset.theme = tema;
   appShell.dataset.theme = tema;
   document.documentElement.dataset.fontSize = state.data.settings.fontSize || "normal";
   const metaTheme = document.getElementById("meta-theme-color");
-  if (metaTheme) {
+  let dinamikBg = null;
+  if (typeof dinamikTemaUygula === "function") {
+    dinamikBg = dinamikTemaUygula(tema, metaTheme);
+  }
+  if (!dinamikBg && metaTheme) {
     metaTheme.setAttribute("content", THEME_STATUS_COLORS[tema] || "#f6f2ea");
   }
 }
@@ -599,6 +649,9 @@ function diliUygula() {
     shoppingShareBtn.textContent = `📋 ${t(lang, "shopping.copyBtn")}`;
   }
   shoppingShowListsBtn.textContent = `▾ ${t(lang, "shopping.showListsChip")}`;
+  if (state.previewThemeId) {
+    temaOnizlemeMetniniGuncelle();
+  }
 }
 
 function sekmeyeGec(sekmeId) {
@@ -692,7 +745,9 @@ function ustBilgiyiGuncelle() {
         : t(lang, "subtitles.notesEmpty");
     searchInput.placeholder = t(lang, "searchPlaceholders.notes");
   } else if (state.activeTab === "budget") {
-    if (budgetUI.selectedMonthKey) {
+    if (typeof butceKilitliMi === "function" && butceKilitliMi(state.data.settings)) {
+      headerSubtitle.textContent = `🔒 ${t(lang, "budgetLock.enterPinTitle")}`;
+    } else if (budgetUI.selectedMonthKey) {
       const s = hesaplaAyOzeti(budgetUI.selectedMonthKey);
       const etiket = s.remainingBalance < 0 ? t(lang, "budget.deficit") : t(lang, "budget.balance");
       headerSubtitle.textContent = `${ayEtiketi(budgetUI.selectedMonthKey)} · ${etiket}: ${paraFormatla(s.remainingBalance)}`;
@@ -1048,15 +1103,18 @@ function birimSeciciyiDoldur(selectEl, lang, seciliBirim) {
   });
 
   if (gruplar.secondary.length > 0) {
-    const grp = document.createElement("optgroup");
-    grp.label = t(lang, "shopping.otherUnitsLabel");
+    const sep = document.createElement("option");
+    sep.disabled = true;
+    sep.value = "";
+    sep.textContent = "────────";
+    selectEl.appendChild(sep);
+
     gruplar.secondary.forEach((kod) => {
       const opt = document.createElement("option");
       opt.value = kod;
       opt.textContent = t(lang, `shopping.units.${kod}`);
-      grp.appendChild(opt);
+      selectEl.appendChild(opt);
     });
-    selectEl.appendChild(grp);
   }
 
   selectEl.value = gecerliBirim;
@@ -1489,11 +1547,45 @@ function profilEkraniniCiz() {
     currencyRow.appendChild(btn);
   });
 
+  const plusAcik = typeof isPlusActive === "function" && isPlusActive();
+  if (plusStatusPill) {
+    plusStatusPill.textContent = t(lang, plusAcik ? "plus.activeStatus" : "plus.inactiveStatus");
+    plusStatusPill.className = `tier-badge ${plusAcik ? "tier-plus" : "tier-free"}`;
+  }
+
+  // Tema koleksiyon sekmeleri (Ücretsiz / 2027 Özel / Doğa / Dünya Ülkeleri vb.)
+  const tumTemalar = typeof _tumTemalariAl === "function" ? _tumTemalariAl() : THEMES;
+  const gruplar = typeof THEME_GROUPS !== "undefined" ? THEME_GROUPS : [{ id: "free", icon: "✨" }];
+  if (!gruplar.some((g) => g.id === state.activeThemeGroup)) {
+    state.activeThemeGroup = "free";
+  }
+
+  if (themeGroupTabs) {
+    themeGroupTabs.innerHTML = "";
+    gruplar.forEach((grup) => {
+      const tabBtn = document.createElement("button");
+      tabBtn.type = "button";
+      tabBtn.role = "tab";
+      const secili = state.activeThemeGroup === grup.id;
+      tabBtn.className = `theme-group-tab ${secili ? "is-active" : ""}`;
+      tabBtn.setAttribute("aria-selected", secili ? "true" : "false");
+      tabBtn.textContent = `${grup.icon} ${t(lang, `profile.themeGroups.${grup.id}`)}`;
+      tabBtn.addEventListener("click", () => {
+        state.activeThemeGroup = grup.id;
+        profilEkraniniCiz();
+      });
+      themeGroupTabs.appendChild(tabBtn);
+    });
+  }
+
+  const gosterilenTemalar = tumTemalar.filter((th) => (th.group || "free") === state.activeThemeGroup);
+  const aktifSeciliTema = state.previewThemeId || settings.theme;
   themeGrid.innerHTML = "";
-  THEMES.forEach((tema) => {
+  gosterilenTemalar.forEach((tema) => {
+    const kilitli = tema.tier === "plus" && !plusAcik;
     const card = document.createElement("button");
     card.type = "button";
-    card.className = `theme-card ${settings.theme === tema.id ? "is-selected" : ""}`;
+    card.className = `theme-card ${aktifSeciliTema === tema.id ? "is-selected" : ""} ${kilitli ? "is-locked-theme" : ""}`;
 
     const info = document.createElement("div");
     info.className = "theme-info";
@@ -1503,29 +1595,37 @@ function profilEkraniniCiz() {
 
     const nameEl = document.createElement("span");
     nameEl.className = "theme-name";
-    nameEl.textContent = t(lang, `profile.themes.${tema.id}.name`);
+    const temaAdi = typeof temaAdiniGetir === "function"
+      ? temaAdiniGetir(tema, lang)
+      : t(lang, `profile.themes.${tema.id}.name`);
+    nameEl.textContent = tema.icon ? `${tema.icon} ${temaAdi}` : temaAdi;
 
-    const tierKey =
-      tema.tier === "free"
-        ? "profile.tierFree"
-        : tema.tier === "seasonal"
-        ? "profile.tierSeasonal"
-        : "profile.tierSpecial";
     const tierEl = document.createElement("span");
-    tierEl.className = "theme-tier";
-    tierEl.textContent = t(lang, tierKey);
+    tierEl.className = `theme-tier ${tema.tier === "plus" ? "is-plus" : ""}`;
+    if (tema.tier === "plus") {
+      tierEl.textContent = kilitli ? `🔒 ${t(lang, "profile.tierPlus")}` : t(lang, "profile.tierPlus");
+    } else if (tema.tier === "seasonal") {
+      tierEl.textContent = t(lang, "profile.tierSeasonal");
+    } else {
+      tierEl.textContent = t(lang, "profile.tierFree");
+    }
 
     nameRow.append(nameEl, tierEl);
+    info.appendChild(nameRow);
 
-    const descEl = document.createElement("div");
-    descEl.className = "theme-desc";
-    descEl.textContent = t(lang, `profile.themes.${tema.id}.desc`);
-
-    info.append(nameRow, descEl);
+    const aciklama = typeof temaAciklamasiniGetir === "function"
+      ? temaAciklamasiniGetir(tema, lang)
+      : "";
+    if (aciklama) {
+      const descEl = document.createElement("div");
+      descEl.className = "theme-desc";
+      descEl.textContent = aciklama;
+      info.appendChild(descEl);
+    }
 
     const swatches = document.createElement("div");
     swatches.className = "theme-swatches";
-    tema.swatches.forEach((hex) => {
+    (tema.swatches || tema.preview || []).forEach((hex) => {
       const dot = document.createElement("span");
       dot.className = "swatch";
       dot.style.background = hex;
@@ -1534,11 +1634,24 @@ function profilEkraniniCiz() {
 
     card.append(info, swatches);
     card.addEventListener("click", () => {
+      if (kilitli) {
+        plusPenceresiniAc(tema.id);
+        return;
+      }
+      temaOnizlemeBitir(false);
       state.data.settings.theme = tema.id;
       ekraniGuncelle();
     });
     themeGrid.appendChild(card);
   });
+
+  // Bütçe Kilidi ayar butonları
+  const kilitKurulu = Boolean(settings.budgetLockEnabled && settings.budgetPinHash);
+  if (setupBudgetLockBtn) setupBudgetLockBtn.hidden = kilitKurulu;
+  if (changeBudgetPinBtn) changeBudgetPinBtn.hidden = !kilitKurulu;
+  if (disableBudgetLockBtn) disableBudgetLockBtn.hidden = !kilitKurulu;
+  if (bioToggleRow) bioToggleRow.hidden = !kilitKurulu;
+  if (budgetBioToggle) budgetBioToggle.checked = Boolean(settings.budgetBioEnabled && settings.budgetBioCredId);
 
   // Yazı boyutu seçenekleri (Normal / Büyük / Çok Büyük)
   const yaziSecenekleri = [
@@ -2232,6 +2345,14 @@ function acikModaliKapat() {
     islemDuzenlemePenceresiniKapat();
     return true;
   }
+  if (plusModal && !plusModal.hidden) {
+    plusPenceresiniKapat();
+    return true;
+  }
+  if (pinModal && !pinModal.hidden) {
+    pinPenceresiniKapat();
+    return true;
+  }
   if (!document.getElementById("budget-cat-modal").hidden) {
     kategoriEklePenceresiniKapat();
     return true;
@@ -2568,6 +2689,370 @@ if (typeof surukleSiralaBagla === "function") {
     },
   });
 }
+
+// ==================== NOKONOTES PLUS & 10 SN TEMA ÖNİZLEME ====================
+let temaOnizlemeZamanlayici = null;
+
+function temaOnizlemeMetniniGuncelle() {
+  if (!themePreviewText || !state.previewThemeId) return;
+  const lang = aktifDil();
+  const meta = typeof temaMetaBul === "function" ? temaMetaBul(state.previewThemeId) : null;
+  const ad = meta && typeof temaAdiniGetir === "function" ? temaAdiniGetir(meta, lang) : state.previewThemeId;
+  themePreviewText.textContent = t(lang, "plus.previewBanner", {
+    name: ad,
+    seconds: state.previewSecondsLeft,
+  });
+}
+
+function temaOnizlemeBitir(yenidenUygula = true) {
+  if (temaOnizlemeZamanlayici) {
+    clearInterval(temaOnizlemeZamanlayici);
+    temaOnizlemeZamanlayici = null;
+  }
+  state.previewThemeId = null;
+  state.previewSecondsLeft = 0;
+  if (themePreviewBanner) themePreviewBanner.hidden = true;
+  if (yenidenUygula) {
+    temayiUygula();
+    profilEkraniniCiz();
+  }
+}
+
+function temaOnizlemeBaslat(temaId) {
+  temaOnizlemeBitir(false);
+  state.previewThemeId = temaId;
+  state.previewSecondsLeft = 10;
+  temayiUygula();
+  temaOnizlemeMetniniGuncelle();
+  if (themePreviewBanner) themePreviewBanner.hidden = false;
+  profilEkraniniCiz();
+
+  temaOnizlemeZamanlayici = setInterval(() => {
+    state.previewSecondsLeft -= 1;
+    if (state.previewSecondsLeft <= 0) {
+      temaOnizlemeBitir(true);
+    } else {
+      temaOnizlemeMetniniGuncelle();
+    }
+  }, 1000);
+}
+
+function plusPenceresiniAc(temaId = null) {
+  if (!plusModal) return;
+  const lang = aktifDil();
+  const plusAcik = typeof isPlusActive === "function" && isPlusActive();
+  state.pendingPlusThemeId = temaId;
+
+  if (plusPreviewThemeBtn) {
+    plusPreviewThemeBtn.hidden = !temaId || plusAcik;
+  }
+  if (plusTestToggleBtn) {
+    plusTestToggleBtn.textContent = t(
+      lang,
+      plusAcik ? "plus.testDisableBtn" : "plus.testEnableBtn"
+    );
+  }
+  plusModal.hidden = false;
+}
+
+function plusPenceresiniKapat() {
+  if (plusModal) plusModal.hidden = true;
+  state.pendingPlusThemeId = null;
+}
+
+if (closePlusModalBtn) closePlusModalBtn.addEventListener("click", plusPenceresiniKapat);
+if (openPlusModalBtn) openPlusModalBtn.addEventListener("click", () => plusPenceresiniAc(null));
+if (themePreviewCloseBtn) themePreviewCloseBtn.addEventListener("click", () => temaOnizlemeBitir(true));
+if (themePreviewUnlockBtn) {
+  themePreviewUnlockBtn.addEventListener("click", () => {
+    plusPenceresiniAc(state.previewThemeId);
+  });
+}
+if (plusPreviewThemeBtn) {
+  plusPreviewThemeBtn.addEventListener("click", () => {
+    const hedefTema = state.pendingPlusThemeId;
+    plusPenceresiniKapat();
+    if (hedefTema) temaOnizlemeBaslat(hedefTema);
+  });
+}
+if (plusTestToggleBtn) {
+  plusTestToggleBtn.addEventListener("click", async () => {
+    const plusAcik = typeof isPlusActive === "function" && isPlusActive();
+    const bekleyenTema = state.pendingPlusThemeId;
+    if (plusAcik) {
+      await activeBillingAdapter.revokePreview();
+      temaOnizlemeBitir(false);
+    } else {
+      await activeBillingAdapter.purchasePlus();
+      temaOnizlemeBitir(false);
+      if (bekleyenTema) {
+        state.data.settings.theme = bekleyenTema;
+      }
+    }
+    plusPenceresiniKapat();
+    ekraniGuncelle();
+  });
+}
+
+// ==================== BÜTÇE KİLİDİ (4 HANELİ PIN + PARMAK İZİ / YÜZ TANIMA) ====================
+let budgetUnlockBuffer = "";
+const pinModalState = {
+  mode: "setup",    // "setup" | "change" | "disable"
+  step: "new",      // "verify" | "new" | "confirm"
+  buffer: "",
+  firstPin: "",
+};
+
+function _pinNoktalariniGuncelle(container, uzunluk) {
+  if (!container) return;
+  container.querySelectorAll(".pin-dot").forEach((dot, idx) => {
+    dot.classList.toggle("is-filled", idx < uzunluk);
+  });
+}
+
+function pinPenceresiniAc(mode) {
+  if (!pinModal) return;
+  const lang = aktifDil();
+  pinModalState.mode = mode;
+  pinModalState.step = mode === "setup" ? "new" : "verify";
+  pinModalState.buffer = "";
+  pinModalState.firstPin = "";
+  _pinNoktalariniGuncelle(pinModalDots, 0);
+  if (pinModalError) {
+    pinModalError.hidden = true;
+    pinModalError.textContent = "";
+  }
+  if (pinModalTitle) {
+    pinModalTitle.textContent = t(
+      lang,
+      pinModalState.step === "verify" ? "budgetLock.currentPinTitle" : "budgetLock.setupTitle"
+    );
+  }
+  pinModal.hidden = false;
+}
+
+function pinPenceresiniKapat() {
+  if (pinModal) pinModal.hidden = true;
+  pinModalState.buffer = "";
+  pinModalState.firstPin = "";
+}
+
+async function _pinModalBasamakEkle(tus) {
+  const lang = aktifDil();
+  if (tus === "back") {
+    pinModalState.buffer = pinModalState.buffer.slice(0, -1);
+    _pinNoktalariniGuncelle(pinModalDots, pinModalState.buffer.length);
+    if (pinModalError) pinModalError.hidden = true;
+    return;
+  }
+  if (!/^\d$/.test(tus) || pinModalState.buffer.length >= 4) return;
+  pinModalState.buffer += tus;
+  _pinNoktalariniGuncelle(pinModalDots, pinModalState.buffer.length);
+  if (pinModalError) pinModalError.hidden = true;
+  if (pinModalState.buffer.length < 4) return;
+
+  const girilen = pinModalState.buffer;
+  pinModalState.buffer = "";
+
+  if (pinModalState.step === "verify") {
+    const hash = await pinOzetle(girilen);
+    if (hash !== state.data.settings.budgetPinHash) {
+      _pinNoktalariniGuncelle(pinModalDots, 0);
+      if (pinModalError) {
+        pinModalError.textContent = t(lang, "budgetLock.pinWrong");
+        pinModalError.hidden = false;
+      }
+      return;
+    }
+    if (pinModalState.mode === "disable") {
+      state.data.settings.budgetLockEnabled = false;
+      state.data.settings.budgetPinHash = "";
+      state.data.settings.budgetBioEnabled = false;
+      state.data.settings.budgetBioCredId = "";
+      if (typeof butceKilidiniAc === "function") butceKilidiniAc();
+      pinPenceresiniKapat();
+      ekraniGuncelle();
+      await pastelAlert({
+        title: t(lang, "budgetLock.sectionTitle"),
+        message: t(lang, "budgetLock.lockDisabled"),
+      });
+      return;
+    }
+    // "change" modunda yeni PIN adımına geç
+    pinModalState.step = "new";
+    if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.setupTitle");
+    _pinNoktalariniGuncelle(pinModalDots, 0);
+    return;
+  }
+
+  if (pinModalState.step === "new") {
+    pinModalState.firstPin = girilen;
+    pinModalState.step = "confirm";
+    if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.confirmTitle");
+    _pinNoktalariniGuncelle(pinModalDots, 0);
+    return;
+  }
+
+  if (pinModalState.step === "confirm") {
+    if (girilen !== pinModalState.firstPin) {
+      pinModalState.step = "new";
+      pinModalState.firstPin = "";
+      if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.setupTitle");
+      _pinNoktalariniGuncelle(pinModalDots, 0);
+      if (pinModalError) {
+        pinModalError.textContent = t(lang, "budgetLock.pinMismatch");
+        pinModalError.hidden = false;
+      }
+      return;
+    }
+    const yeniHash = await pinOzetle(girilen);
+    state.data.settings.budgetLockEnabled = true;
+    state.data.settings.budgetPinHash = yeniHash;
+    if (typeof butceKilidiniAc === "function") butceKilidiniAc();
+    pinPenceresiniKapat();
+    ekraniGuncelle();
+    await pastelAlert({
+      title: t(lang, "budgetLock.sectionTitle"),
+      message: t(lang, "budgetLock.pinSaved"),
+    });
+  }
+}
+
+if (closePinModalBtn) closePinModalBtn.addEventListener("click", pinPenceresiniKapat);
+if (pinModalKeypad) {
+  pinModalKeypad.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-pin-key]");
+    if (btn) _pinModalBasamakEkle(btn.dataset.pinKey);
+  });
+}
+
+if (budgetPinKeypad) {
+  budgetPinKeypad.addEventListener("click", async (ev) => {
+    const btn = ev.target.closest("[data-pin-key]");
+    if (!btn) return;
+    const tus = btn.dataset.pinKey;
+    if (tus === "back") {
+      budgetUnlockBuffer = budgetUnlockBuffer.slice(0, -1);
+      _pinNoktalariniGuncelle(budgetPinDots, budgetUnlockBuffer.length);
+      if (budgetPinError) budgetPinError.hidden = true;
+      return;
+    }
+    if (!/^\d$/.test(tus) || budgetUnlockBuffer.length >= 4) return;
+    budgetUnlockBuffer += tus;
+    _pinNoktalariniGuncelle(budgetPinDots, budgetUnlockBuffer.length);
+    if (budgetPinError) budgetPinError.hidden = true;
+
+    if (budgetUnlockBuffer.length === 4) {
+      const denenen = budgetUnlockBuffer;
+      budgetUnlockBuffer = "";
+      const hash = await pinOzetle(denenen);
+      if (hash === state.data.settings.budgetPinHash) {
+        _pinNoktalariniGuncelle(budgetPinDots, 0);
+        butceKilidiniAc();
+        butceEkraniniCiz();
+        ustBilgiyiGuncelle();
+      } else {
+        _pinNoktalariniGuncelle(budgetPinDots, 0);
+        if (budgetPinError) {
+          budgetPinError.textContent = t(aktifDil(), "budgetLock.pinWrong");
+          budgetPinError.hidden = false;
+        }
+      }
+    }
+  });
+}
+
+async function _biyometrikIleAc() {
+  const credId = state.data.settings.budgetBioCredId;
+  if (!credId || typeof biyometrikDogrula !== "function") return;
+  const basarili = await biyometrikDogrula(credId);
+  if (basarili) {
+    budgetUnlockBuffer = "";
+    _pinNoktalariniGuncelle(budgetPinDots, 0);
+    butceKilidiniAc();
+    butceEkraniniCiz();
+    ustBilgiyiGuncelle();
+  }
+}
+
+if (budgetBioUnlockBtn) budgetBioUnlockBtn.addEventListener("click", _biyometrikIleAc);
+if (budgetBioTextBtn) budgetBioTextBtn.addEventListener("click", _biyometrikIleAc);
+
+if (setupBudgetLockBtn) {
+  setupBudgetLockBtn.addEventListener("click", () => {
+    if (typeof isFeatureUnlocked === "function" && !isFeatureUnlocked("budget_lock")) {
+      plusPenceresiniAc(null);
+      return;
+    }
+    pinPenceresiniAc("setup");
+  });
+}
+if (changeBudgetPinBtn) {
+  changeBudgetPinBtn.addEventListener("click", () => pinPenceresiniAc("change"));
+}
+if (disableBudgetLockBtn) {
+  disableBudgetLockBtn.addEventListener("click", () => pinPenceresiniAc("disable"));
+}
+if (budgetBioToggle) {
+  budgetBioToggle.addEventListener("change", async (ev) => {
+    const lang = aktifDil();
+    if (!ev.target.checked) {
+      state.data.settings.budgetBioEnabled = false;
+      state.data.settings.budgetBioCredId = "";
+      verileriKaydet();
+      return;
+    }
+    const credId = typeof biyometrikKaydet === "function" ? await biyometrikKaydet() : null;
+    if (!credId) {
+      ev.target.checked = false;
+      await pastelAlert({
+        title: t(lang, "budgetLock.sectionTitle"),
+        message: t(lang, "budgetLock.bioSetupFail"),
+      });
+      return;
+    }
+    state.data.settings.budgetBioEnabled = true;
+    state.data.settings.budgetBioCredId = credId;
+    verileriKaydet();
+  });
+}
+
+// ==================== MOBİL KLAVYE ALT MENÜ KORUMASI (ANDROID & iPHONE) ====================
+(function mobilKlavyeKorumasiniBaslat() {
+  let bazYukseklik = window.innerHeight || 0;
+  const yaziOdakliMi = () => {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = el.tagName;
+    if (tag === "TEXTAREA") return true;
+    if (tag === "INPUT") {
+      const tip = (el.type || "text").toLowerCase();
+      return !["checkbox", "radio", "button", "submit", "file", "range", "color"].includes(tip);
+    }
+    return false;
+  };
+  const guncelle = () => {
+    const vvH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    if (!yaziOdakliMi() && vvH > bazYukseklik) bazYukseklik = vvH;
+    const klavyeAcik = yaziOdakliMi() && bazYukseklik - vvH > 130;
+    document.body.classList.toggle("keyboard-open", klavyeAcik);
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", guncelle);
+  }
+  window.addEventListener("orientationchange", () => {
+    setTimeout(() => {
+      bazYukseklik = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      guncelle();
+    }, 300);
+  });
+  document.addEventListener("focusin", () => setTimeout(guncelle, 60));
+  document.addEventListener("focusout", () => {
+    setTimeout(() => {
+      if (!yaziOdakliMi()) document.body.classList.remove("keyboard-open");
+    }, 120);
+  });
+})();
 
 // ==================== BAŞLAT ====================
 butceOlaylariniBagla();

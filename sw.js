@@ -1,9 +1,12 @@
-const CACHE_NAME = "nokonotes-v2.1.0";
+const CACHE_NAME = "nokonotes-v2.2.0";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./i18n.js",
+  "./themes.js",
+  "./entitlements.js",
+  "./budget-lock.js",
   "./shopping-smart.js",
   "./budget.js",
   "./reorder.js",
