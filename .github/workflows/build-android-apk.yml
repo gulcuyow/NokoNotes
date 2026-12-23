@@ -76,33 +76,30 @@ jobs:
           ./gradlew assembleDebug
 
       - name: APK dosyasini paketle ve evrensel v1+v2+v3 imzasini dogrula
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
+          set -euo pipefail
+          trap 'rm -f "${RUNNER_TEMP}/nokonotes-debug.keystore" nokonotes-aligned.apk nokonotes.apk.idsig' EXIT
           cp android/app/build/outputs/apk/debug/app-debug.apk nokonotes.apk
           BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)
           echo "Kullanilan build-tools: ${BUILD_TOOLS_DIR}"
-          VERIFY_OUT=$("${BUILD_TOOLS_DIR}/apksigner" verify --verbose --min-sdk-version 21 nokonotes.apk 2>&1 || true)
-          if ! printf '%s\n' "${VERIFY_OUT}" | grep -q "Verified using v1 scheme (JAR signing): true" || \
-             ! printf '%s\n' "${VERIFY_OUT}" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" || \
-             ! printf '%s\n' "${VERIFY_OUT}" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"; then
-            echo "v1+v2+v3 evrensel imza tamamlaniyor (Samsung/Xiaomi/Huawei uyumlulugu)..."
-            DEBUG_KS=$(find "${HOME}" -maxdepth 4 -name "debug.keystore" 2>/dev/null | sed -n '1p')
-            if [ -z "${DEBUG_KS}" ] || [ ! -f "${DEBUG_KS}" ]; then
-              DEBUG_KS="${RUNNER_TEMP}/nokonotes-debug.keystore"
-              keytool -genkeypair -noprompt \
-                -keystore "${DEBUG_KS}" \
-                -storepass android \
-                -alias androiddebugkey \
-                -keypass android \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
-                -dname "CN=NokoNotes Debug,O=NokoNotes,C=TR"
+
+          # Not: configure-android-release.js minSdkVersion=24 ayarlar; Samsung/Xiaomi/Huawei
+          # eski yukleyicilerinde tam uyumluluk icin bilinci olarak --min-sdk-version 21 ile v1+v2+v3 imzasi basilir.
+          if [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
+            echo "Sabit dijital muhur (DEBUG_KEYSTORE_BASE64) bulundu; guncelleme uyumlu v1+v2+v3 imza basiliyor..."
+            DEBUG_KS="${RUNNER_TEMP}/nokonotes-debug.keystore"
+            printf '%s' "${DEBUG_KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > "${DEBUG_KS}"
+            KEY_ALIAS=$(keytool -list -keystore "${DEBUG_KS}" -storepass android 2>/dev/null | grep -i "PrivateKeyEntry" | head -n 1 | cut -d',' -f1 | xargs || true)
+            if [ -z "${KEY_ALIAS}" ]; then
+              KEY_ALIAS="androiddebugkey"
             fi
-            echo "Kullanilan debug keystore: ${DEBUG_KS}"
+            echo "Sabit muhur anahtar adi: ${KEY_ALIAS}"
             "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 android/app/build/outputs/apk/debug/app-debug.apk nokonotes-aligned.apk
             "${BUILD_TOOLS_DIR}/apksigner" sign \
               --ks "${DEBUG_KS}" \
-              --ks-key-alias androiddebugkey \
+              --ks-key-alias "${KEY_ALIAS}" \
               --ks-pass pass:android \
               --key-pass pass:android \
               --min-sdk-version 21 \
@@ -111,8 +108,42 @@ jobs:
               --v3-signing-enabled true \
               --out nokonotes.apk \
               nokonotes-aligned.apk
-            rm -f nokonotes-aligned.apk nokonotes.apk.idsig
+          else
+            echo "UYARI: DEBUG_KEYSTORE_BASE64 secret tanimli degil; gecici muhur kullaniliyor (guncelleme icin onceki kurulum silinmelidir)."
+            VERIFY_OUT=$("${BUILD_TOOLS_DIR}/apksigner" verify --verbose --min-sdk-version 21 nokonotes.apk 2>&1 || true)
+            if ! printf '%s\n' "${VERIFY_OUT}" | grep -q "Verified using v1 scheme (JAR signing): true" || \
+               ! printf '%s\n' "${VERIFY_OUT}" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" || \
+               ! printf '%s\n' "${VERIFY_OUT}" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"; then
+              echo "v1+v2+v3 evrensel imza tamamlaniyor (Samsung/Xiaomi/Huawei uyumlulugu)..."
+              DEBUG_KS=$(find "${HOME}" -maxdepth 4 -name "debug.keystore" 2>/dev/null | sed -n '1p' || true)
+              if [ -z "${DEBUG_KS}" ] || [ ! -f "${DEBUG_KS}" ]; then
+                DEBUG_KS="${RUNNER_TEMP}/nokonotes-debug.keystore"
+                keytool -genkeypair -noprompt \
+                  -keystore "${DEBUG_KS}" \
+                  -storepass android \
+                  -alias androiddebugkey \
+                  -keypass android \
+                  -keyalg RSA \
+                  -keysize 2048 \
+                  -validity 10000 \
+                  -dname "CN=NokoNotes Debug,O=NokoNotes,C=TR"
+              fi
+              echo "Kullanilan gecici debug keystore: ${DEBUG_KS}"
+              "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 android/app/build/outputs/apk/debug/app-debug.apk nokonotes-aligned.apk
+              "${BUILD_TOOLS_DIR}/apksigner" sign \
+                --ks "${DEBUG_KS}" \
+                --ks-key-alias androiddebugkey \
+                --ks-pass pass:android \
+                --key-pass pass:android \
+                --min-sdk-version 21 \
+                --v1-signing-enabled true \
+                --v2-signing-enabled true \
+                --v3-signing-enabled true \
+                --out nokonotes.apk \
+                nokonotes-aligned.apk
+            fi
           fi
+
           ls -lh nokonotes.apk
           "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --min-sdk-version 21 --print-certs nokonotes.apk
           "${BUILD_TOOLS_DIR}/zipalign" -c 4 nokonotes.apk && echo "zipalign 4-byte: OK" || echo "zipalign bilgi: farkli hizalama"

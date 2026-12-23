@@ -35,7 +35,7 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
 - [ ] **`M-01` · Gizlilik politikasındaki taslak notunu temizle**  
   *Ne olur?* Gizlilik politikası sayfasının en altında *"yayın öncesi kendi iletişim e-postanızla güncelleyin"* notu hâlâ görünür durumda. Google Play'e yüklemeden önce oraya kendi destek e-postanı yazıp taslak uyarısını kaldırmak gerekiyor.
 
-- [ ] **`M-02` · Test telefonunda güncellerken eski notların silinmemesini sağla**  
+- [x] **`M-02` · Test telefonunda güncellerken eski notların silinmemesini sağla** *(v2.2.0'da sabit mühür altyapısı kuruldu)*  
   *Ne olur?* GitHub her yeni test kurulum dosyası (APK) ürettiğinde uygulamayı farklı bir dijital kimlikle imzalıyor. Bu yüzden yeni sürümü telefonundaki eskisinin **üstüne güncelleyemezsin**; eski uygulamayı silip kurman gerekir ve yedek almadıysan içindeki tüm notlar/bütçe silinir. Tek bir sabit imza anahtarı tanımlanınca yeni sürümler verilerin hiç kaybolmadan üstüne kurulur.
 
 - [x] **`M-03` · Android telefonun geri tuşunu düzelt**  
