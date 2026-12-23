@@ -4,7 +4,7 @@
    Adım 2: Seçenek A Dönüşen Alt Çubuk, Özel Alışveriş Listeleri & Akıllı Reyon
    ========================================================================== */
 
-const APP_VERSION = "2.2.1";
+const APP_VERSION = "2.3.0";
 const STORAGE_KEY = "listele_beni_veriler_v1";
 const VARSAYILAN_SEKME_SIRASI = ["todo", "shopping", "notes", "budget"];
 const AVATARLAR = [
@@ -99,6 +99,7 @@ const state = {
   selectedListIcon: "🛒",
   editingCategoryItemId: null,
   editingShoppingItemId: null,
+  editingCalEventId: null,
   todayDrawerOpen: true,
   activeThemeGroup: "free",
   previewThemeId: null,
@@ -155,6 +156,19 @@ const calDayForm = document.getElementById("cal-day-form");
 const calDayInput = document.getElementById("cal-day-input");
 const calDayList = document.getElementById("cal-day-list");
 const calDayEmpty = document.getElementById("cal-day-empty");
+const calAddDetailedBtn = document.getElementById("cal-add-detailed-btn");
+const calEventModal = document.getElementById("cal-event-modal");
+const calEventModalTitle = document.getElementById("cal-event-modal-title");
+const closeCalEventModalBtn = document.getElementById("close-cal-event-modal");
+const calEventForm = document.getElementById("cal-event-form");
+const calEventTextInput = document.getElementById("cal-event-text");
+const calEventDateInput = document.getElementById("cal-event-date");
+const calEventTimeInput = document.getElementById("cal-event-time");
+const calEventRemindSelect = document.getElementById("cal-event-remind");
+const calEventRepeatSelect = document.getElementById("cal-event-repeat");
+const calEventPlusHint = document.getElementById("cal-event-plus-hint");
+const deleteCalEventBtn = document.getElementById("delete-cal-event-btn");
+const cancelCalEventBtn = document.getElementById("cancel-cal-event-btn");
 
 // Alışveriş
 const activeListIconEl = document.getElementById("active-list-icon");
@@ -696,6 +710,15 @@ function akilliSiralamaUygula(sekmeId) {
 
 // ==================== EKRANI GÜNCELLEME (RENDER) ====================
 
+let bildirimSyncZamanlayici = null;
+function bildirimSenkronunuPlanla() {
+  if (typeof takvimBildirimleriniSenkronizeEt !== "function") return;
+  clearTimeout(bildirimSyncZamanlayici);
+  bildirimSyncZamanlayici = setTimeout(() => {
+    takvimBildirimleriniSenkronizeEt(state.data.todos, aktifDil());
+  }, 120);
+}
+
 function ekraniGuncelle() {
   verileriKaydet();
   temayiUygula();
@@ -707,6 +730,7 @@ function ekraniGuncelle() {
   notlariCiz();
   butceEkraniniCiz();
   profilEkraniniCiz();
+  bildirimSenkronunuPlanla();
 }
 
 function ustBilgiyiGuncelle() {
@@ -879,6 +903,44 @@ function altMenuyuCiz() {
 }
 
 // --- 1. Yapılacaklar + Mini Cep Takvimi ---
+function hatirlatmaEtiketiGetir(lang, dakika) {
+  if (dakika === 0) return t(lang, "reminders.remind0");
+  if (dakika === 15) return t(lang, "reminders.remind15");
+  if (dakika === 60) return t(lang, "reminders.remind60");
+  if (dakika === 1440) return t(lang, "reminders.remind1440");
+  return "";
+}
+
+function tekrarEtiketiGetir(lang, repeat) {
+  if (repeat === "daily") return t(lang, "reminders.repeatDaily");
+  if (repeat === "weekly") return t(lang, "reminders.repeatWeekly");
+  if (repeat === "monthly") return t(lang, "reminders.repeatMonthly");
+  return "";
+}
+
+async function gorevSil(gorev) {
+  const lang = aktifDil();
+  if (gorev.seriesId && typeof takvimKaydiSil === "function") {
+    const secim = await pastelChoice({
+      title: t(lang, "reminders.deleteScopeTitle"),
+      message: t(lang, "reminders.deleteScopeMsg"),
+      options: [
+        { value: "single", label: t(lang, "reminders.deleteOnlyThis"), tone: "secondary" },
+        { value: "month", label: t(lang, "reminders.deleteThisMonth"), tone: "secondary" },
+        { value: "all", label: t(lang, "reminders.deleteAll"), tone: "danger" },
+      ],
+    });
+    if (!secim) return false;
+    state.data.todos = takvimKaydiSil(state.data.todos, gorev.id, secim);
+    ekraniGuncelle();
+    return true;
+  }
+
+  state.data.todos = state.data.todos.filter((item) => item.id !== gorev.id);
+  ekraniGuncelle();
+  return true;
+}
+
 function gorevKartiOlustur(gorev, suruklenebilir = true) {
   const lang = aktifDil();
   const li = document.createElement("li");
@@ -916,11 +978,42 @@ function gorevKartiOlustur(gorev, suruklenebilir = true) {
   textSpan.textContent = gorev.text;
   body.appendChild(textSpan);
 
+  // Takvim saat, bildirim ve tekrar rozetleri
+  const hasRemind = gorev.time && gorev.remindBefore !== null && gorev.remindBefore !== undefined;
+  const hasRepeat = gorev.repeat && gorev.repeat !== "none";
+  if (gorev.time || hasRemind || hasRepeat) {
+    const metaRow = document.createElement("div");
+    metaRow.className = "todo-meta-row";
+    if (gorev.time) {
+      const chip = document.createElement("span");
+      chip.className = "todo-meta-chip";
+      chip.textContent = `⏰ ${gorev.time}`;
+      metaRow.appendChild(chip);
+    }
+    if (hasRemind) {
+      const chip = document.createElement("span");
+      chip.className = "todo-meta-chip is-alarm";
+      chip.textContent = `🔔 ${hatirlatmaEtiketiGetir(lang, Number(gorev.remindBefore))}`;
+      metaRow.appendChild(chip);
+    }
+    if (hasRepeat) {
+      const chip = document.createElement("span");
+      chip.className = "todo-meta-chip is-repeat";
+      chip.textContent = `🔁 ${tekrarEtiketiGetir(lang, gorev.repeat)}`;
+      metaRow.appendChild(chip);
+    }
+    body.appendChild(metaRow);
+  }
+
   const editBtn = document.createElement("button");
   editBtn.type = "button";
   editBtn.className = "edit-mini-btn";
   editBtn.textContent = "✎";
   editBtn.addEventListener("click", async () => {
+    if (gorev.date) {
+      takvimKaydiPenceresiniAc(gorev);
+      return;
+    }
     const yeniMetin = await pastelPrompt({
       title: t(lang, "tabs.todo"),
       message: t(lang, "todo.editPrompt"),
@@ -936,10 +1029,7 @@ function gorevKartiOlustur(gorev, suruklenebilir = true) {
   deleteBtn.type = "button";
   deleteBtn.className = "delete-btn";
   deleteBtn.textContent = "✕";
-  deleteBtn.addEventListener("click", () => {
-    state.data.todos = state.data.todos.filter((item) => item.id !== gorev.id);
-    ekraniGuncelle();
-  });
+  deleteBtn.addEventListener("click", () => gorevSil(gorev));
 
   li.append(checkBtn, body, editBtn, deleteBtn);
   return li;
@@ -1072,9 +1162,16 @@ function miniTakvimiCiz() {
     return true;
   });
 
+  // Saatli kayıtları kronolojik sırada üstte göster; saatsizlerin sırasını koru
+  const saatliler = gunKayitlari
+    .filter((g) => Boolean(g.time))
+    .sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  const saatsizler = gunKayitlari.filter((g) => !g.time);
+  const siraliGunKayitlari = [...saatliler, ...saatsizler];
+
   calDayList.innerHTML = "";
-  calDayEmpty.hidden = gunKayitlari.length > 0;
-  gunKayitlari.forEach((gorev) => calDayList.appendChild(gorevKartiOlustur(gorev)));
+  calDayEmpty.hidden = siraliGunKayitlari.length > 0;
+  siraliGunKayitlari.forEach((gorev) => calDayList.appendChild(gorevKartiOlustur(gorev)));
 }
 
 // --- 2. Akıllı Alışveriş ---
@@ -2316,6 +2413,10 @@ function acikModaliKapat() {
     pinPenceresiniKapat();
     return true;
   }
+  if (calEventModal && !calEventModal.hidden) {
+    takvimKaydiPenceresiniKapat();
+    return true;
+  }
   if (!document.getElementById("budget-cat-modal").hidden) {
     kategoriEklePenceresiniKapat();
     return true;
@@ -2789,7 +2890,7 @@ function pinPenceresiniAc(mode) {
   if (pinModalTitle) {
     pinModalTitle.textContent = t(
       lang,
-      pinModalState.step === "verify" ? "budgetLock.currentPinTitle" : "budgetLock.setupTitle"
+      pinModalState.step === "verify" ? "budgetLock.currentPinTitle" : "budgetLock.setPinTitle"
     );
   }
   pinModal.hidden = false;
@@ -2838,13 +2939,13 @@ async function _pinModalBasamakEkle(tus) {
       ekraniGuncelle();
       await pastelAlert({
         title: t(lang, "budgetLock.sectionTitle"),
-        message: t(lang, "budgetLock.lockDisabled"),
+        message: t(lang, "budgetLock.pinDisabled"),
       });
       return;
     }
     // "change" modunda yeni PIN adımına geç
     pinModalState.step = "new";
-    if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.setupTitle");
+    if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.setPinTitle");
     _pinNoktalariniGuncelle(pinModalDots, 0);
     return;
   }
@@ -2852,7 +2953,7 @@ async function _pinModalBasamakEkle(tus) {
   if (pinModalState.step === "new") {
     pinModalState.firstPin = girilen;
     pinModalState.step = "confirm";
-    if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.confirmTitle");
+    if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.confirmPinTitle");
     _pinNoktalariniGuncelle(pinModalDots, 0);
     return;
   }
@@ -2861,7 +2962,7 @@ async function _pinModalBasamakEkle(tus) {
     if (girilen !== pinModalState.firstPin) {
       pinModalState.step = "new";
       pinModalState.firstPin = "";
-      if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.setupTitle");
+      if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.setPinTitle");
       _pinNoktalariniGuncelle(pinModalDots, 0);
       if (pinModalError) {
         pinModalError.textContent = t(lang, "budgetLock.pinMismatch");
@@ -2978,6 +3079,139 @@ if (budgetBioToggle) {
     state.data.settings.budgetBioEnabled = true;
     state.data.settings.budgetBioCredId = credId;
     verileriKaydet();
+  });
+}
+
+// ==================== TAKVİM SAAT / HATIRLATMA / TEKRAR PENCERESİ ====================
+function takvimKaydiPenceresiniAc(gorev = null) {
+  if (!calEventModal) return;
+  const lang = aktifDil();
+  const plusAcik =
+    typeof isFeatureUnlocked === "function" ? isFeatureUnlocked("calendar_reminders") : true;
+
+  if (gorev) {
+    state.editingCalEventId = gorev.id;
+    calEventModalTitle.textContent = t(lang, "reminders.modalEditTitle");
+    calEventTextInput.value = gorev.text || "";
+    calEventDateInput.value = gorev.date || state.calSelectedDate;
+    calEventTimeInput.value = gorev.time || "";
+    calEventRemindSelect.value =
+      gorev.remindBefore !== null && gorev.remindBefore !== undefined
+        ? String(gorev.remindBefore)
+        : "";
+    calEventRepeatSelect.value = gorev.repeat || "none";
+    deleteCalEventBtn.hidden = false;
+  } else {
+    state.editingCalEventId = null;
+    calEventModalTitle.textContent = t(lang, "reminders.modalNewTitle");
+    calEventTextInput.value = calDayInput ? calDayInput.value.trim() : "";
+    calEventDateInput.value = state.calSelectedDate;
+    calEventTimeInput.value = "";
+    calEventRemindSelect.value = plusAcik ? "0" : "";
+    calEventRepeatSelect.value = "none";
+    deleteCalEventBtn.hidden = true;
+  }
+
+  if (calEventPlusHint) calEventPlusHint.hidden = plusAcik;
+  calEventModal.hidden = false;
+  calEventTextInput.focus();
+}
+
+function takvimKaydiPenceresiniKapat() {
+  if (calEventModal) calEventModal.hidden = true;
+  state.editingCalEventId = null;
+}
+
+if (calAddDetailedBtn) {
+  calAddDetailedBtn.addEventListener("click", () => {
+    const plusAcik =
+      typeof isFeatureUnlocked === "function" ? isFeatureUnlocked("calendar_reminders") : true;
+    if (!plusAcik) {
+      plusPenceresiniAc(null);
+      return;
+    }
+    takvimKaydiPenceresiniAc(null);
+  });
+}
+if (closeCalEventModalBtn) closeCalEventModalBtn.addEventListener("click", takvimKaydiPenceresiniKapat);
+if (cancelCalEventBtn) cancelCalEventBtn.addEventListener("click", takvimKaydiPenceresiniKapat);
+
+if (deleteCalEventBtn) {
+  deleteCalEventBtn.addEventListener("click", async () => {
+    const hedef = state.data.todos.find((g) => g.id === state.editingCalEventId);
+    takvimKaydiPenceresiniKapat();
+    if (hedef) await gorevSil(hedef);
+  });
+}
+
+if (calEventForm) {
+  calEventForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const lang = aktifDil();
+    const text = calEventTextInput.value.trim().slice(0, 140);
+    const date = calEventDateInput.value || state.calSelectedDate;
+    const time = calEventTimeInput.value || "";
+    const remindVal = calEventRemindSelect.value;
+    const repeat = calEventRepeatSelect.value || "none";
+    if (!text) return;
+
+    const plusAcik =
+      typeof isFeatureUnlocked === "function" ? isFeatureUnlocked("calendar_reminders") : true;
+    const plusGerektirir = Boolean(time || remindVal !== "" || repeat !== "none");
+    if (plusGerektirir && !plusAcik) {
+      takvimKaydiPenceresiniKapat();
+      plusPenceresiniAc(null);
+      return;
+    }
+
+    const remindBefore = time && remindVal !== "" ? Number(remindVal) : null;
+    if (remindBefore !== null && typeof bildirimIzniIste === "function") {
+      const izinVar = await bildirimIzniIste(lang);
+      if (!izinVar && window.Capacitor?.isNativePlatform?.()) {
+        await pastelAlert({
+          title: t(lang, "reminders.notifTitle"),
+          message: t(lang, "reminders.permDeniedMsg"),
+        });
+      }
+    }
+
+    if (state.editingCalEventId) {
+      const mevcut = state.data.todos.find((g) => g.id === state.editingCalEventId);
+      let kapsam = "single";
+      if (mevcut?.seriesId) {
+        kapsam = await pastelChoice({
+          title: t(lang, "reminders.editScopeTitle"),
+          message: t(lang, "reminders.editScopeMsg"),
+          options: [
+            { value: "single", label: t(lang, "reminders.editOnlyThis"), tone: "secondary" },
+            { value: "future", label: t(lang, "reminders.editFuture"), tone: "primary" },
+          ],
+        });
+        if (!kapsam) return;
+      }
+      state.data.todos = takvimKaydiGuncelle(
+        state.data.todos,
+        state.editingCalEventId,
+        { text, date, time, remindBefore, repeat, idGen: yeniId },
+        kapsam
+      );
+    } else {
+      takvimKaydiOlustur(state.data.todos, {
+        text,
+        date,
+        time,
+        remindBefore,
+        repeat,
+        idGen: yeniId,
+      });
+      if (calDayInput) calDayInput.value = "";
+    }
+
+    state.calSelectedDate = date;
+    state.calMonthKey = date.slice(0, 7);
+    takvimKaydiPenceresiniKapat();
+    akilliSiralamaUygula("todo");
+    ekraniGuncelle();
   });
 }
 

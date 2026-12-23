@@ -4295,3 +4295,86 @@ body.keyboard-open .bottom-nav {
   max-width: 320px;
   text-align: center;
 }
+
+/* Takvim Hatırlatma & Tekrar Kart Rozetleri ve Modal */
+.cal-day-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cal-day-header-row .cal-day-title {
+  margin: 0;
+}
+
+.cal-remind-btn {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+}
+
+.cal-modal-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cal-modal-field .field-label {
+  margin: 0;
+}
+
+.cal-plus-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--pastel-yellow);
+  border: 1px solid var(--pastel-yellow-border);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.todo-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.todo-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  color: var(--text-muted);
+}
+
+.todo-meta-chip.is-alarm {
+  background: var(--pastel-lilac);
+  border-color: var(--pastel-lilac-border);
+  color: var(--accent-lilac);
+}
+
+.todo-meta-chip.is-repeat {
+  background: var(--pastel-mint);
+  border-color: var(--pastel-mint-border);
+  color: var(--accent-mint);
+}
+
+/* Koyu temalarda time input ikon okunaklılığı */
+[data-theme="night"] input[type="time"],
+[data-theme="nightsky"] input[type="time"],
+[data-theme="space"] input[type="time"],
+[data-theme="halloween"] input[type="time"],
+[data-theme="is_iceland"] input[type="time"] {
+  color: var(--text-main);
+  -webkit-text-fill-color: var(--text-main);
+  color-scheme: dark;
+}

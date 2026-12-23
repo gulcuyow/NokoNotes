@@ -3,8 +3,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const versionName = pkg.version || '2.2.1';
-const versionCode = Number(pkg.versionCode) || 7;
+const versionName = pkg.version || '2.3.0';
+const versionCode = Number(pkg.versionCode) || 8;
 const shouldConfigureReleaseSigning =
   Boolean(process.env.KEYSTORE_PATH) || process.env.CONFIGURE_RELEASE_SIGNING === 'true';
 
@@ -111,6 +111,20 @@ if (fs.existsSync(manifestPath)) {
     manifest = manifest.replace(
       /<manifest(\s)/,
       '<manifest xmlns:tools="http://schemas.android.com/tools"$1'
+    );
+  }
+
+  // Android 13+ yerel takvim hatirlatmalari icin bildirim ve yeniden baslatma izinlerini koru
+  if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
+    manifest = manifest.replace(
+      '</manifest>',
+      '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>'
+    );
+  }
+  if (!manifest.includes('android.permission.RECEIVE_BOOT_COMPLETED')) {
+    manifest = manifest.replace(
+      '</manifest>',
+      '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n</manifest>'
     );
   }
 

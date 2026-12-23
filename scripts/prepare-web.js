@@ -12,6 +12,7 @@ const WEB_FILES = [
   'themes.js',
   'entitlements.js',
   'budget-lock.js',
+  'reminders.js',
   'shopping-smart.js',
   'budget.js',
   'reorder.js',

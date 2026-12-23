@@ -179,7 +179,12 @@
           </div>
 
           <div class="cal-day-panel">
-            <h3 id="cal-selected-date-label" class="cal-day-title">12 Aralık</h3>
+            <div class="cal-day-header-row">
+              <h3 id="cal-selected-date-label" class="cal-day-title">12 Aralık</h3>
+              <button type="button" id="cal-add-detailed-btn" class="mini-chip-btn cal-remind-btn" data-i18n="reminders.addDetailedBtn">
+                ⏰ Saat / Hatırlat
+              </button>
+            </div>
             <form id="cal-day-form" class="composer-card composer-todo">
               <input
                 type="text"
@@ -674,7 +679,7 @@
           </div>
 
           <!-- Uygulama Sürüm Bilgisi -->
-          <p class="app-version-footer" id="app-version-footer">NokoNotes · v2.2.1</p>
+          <p class="app-version-footer" id="app-version-footer">NokoNotes · v2.3.0</p>
         </div>
       </section>
     </main>
@@ -1066,7 +1071,7 @@
       <ul class="plus-feature-list">
         <li data-i18n="plus.featThemes">🎨 35+ Özel & Dünya Ülkeleri Teması</li>
         <li data-i18n="plus.featLock">🔒 Bütçe Kilidi (PIN + Parmak İzi / Yüz Tanıma)</li>
-        <li data-i18n="plus.featReminders">🔔 Yakında: Takvim Saat & Bildirimleri</li>
+        <li data-i18n="plus.featReminders">🔔 Takvim Saat, Tekrar & Telefon Bildirimleri</li>
       </ul>
       <div class="plus-modal-actions">
         <button type="button" id="plus-preview-theme-btn" class="btn-secondary dialog-choice-btn" data-i18n="plus.preview10sBtn" hidden>
@@ -1108,11 +1113,77 @@
     </div>
   </div>
 
-  <!-- Önce dil sözlüğü, tema motoru, Plus kapısı, bütçe kilidi, akıllı reyon, bütçe, sürükle-bırak ve en son ana uygulama yüklenir -->
+  <!-- ==================== TAKVİM SAAT / HATIRLATMA / TEKRAR PENCERESİ ==================== -->
+  <div id="cal-event-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="cal-event-modal-title">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 id="cal-event-modal-title" data-i18n="reminders.modalNewTitle">Takvim Kaydı</h2>
+        <button type="button" id="close-cal-event-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="cal-event-form" class="note-form">
+        <label class="field-label" for="cal-event-text" data-i18n="reminders.titleLabel">Ne yapılacak?</label>
+        <input
+          type="text"
+          id="cal-event-text"
+          class="note-title-input"
+          data-i18n-placeholder="reminders.titlePlaceholder"
+          maxlength="140"
+          autocomplete="off"
+          required
+        />
+
+        <div class="tx-inputs-row">
+          <div class="cal-modal-field">
+            <label class="field-label" for="cal-event-date" data-i18n="reminders.dateLabel">Tarih</label>
+            <input type="date" id="cal-event-date" class="note-title-input" required />
+          </div>
+          <div class="cal-modal-field">
+            <label class="field-label" for="cal-event-time" data-i18n="reminders.timeLabel">Saat</label>
+            <input type="time" id="cal-event-time" class="note-title-input" />
+          </div>
+        </div>
+
+        <div class="tx-inputs-row">
+          <div class="cal-modal-field">
+            <label class="field-label" for="cal-event-remind" data-i18n="reminders.remindLabel">Telefon Bildirimi</label>
+            <select id="cal-event-remind" class="note-title-input">
+              <option value="" data-i18n="reminders.remindNone">Bildirim yok</option>
+              <option value="0" data-i18n="reminders.remind0">Tam saatinde</option>
+              <option value="15" data-i18n="reminders.remind15">15 dk önce</option>
+              <option value="60" data-i18n="reminders.remind60">1 saat önce</option>
+              <option value="1440" data-i18n="reminders.remind1440">1 gün önce</option>
+            </select>
+          </div>
+          <div class="cal-modal-field">
+            <label class="field-label" for="cal-event-repeat" data-i18n="reminders.repeatLabel">Tekrarla</label>
+            <select id="cal-event-repeat" class="note-title-input">
+              <option value="none" data-i18n="reminders.repeatNone">Tek sefer</option>
+              <option value="daily" data-i18n="reminders.repeatDaily">Her gün</option>
+              <option value="weekly" data-i18n="reminders.repeatWeekly">Her hafta</option>
+              <option value="monthly" data-i18n="reminders.repeatMonthly">Her ay</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="cal-event-plus-hint" class="settings-hint cal-plus-hint" data-i18n="reminders.plusRequiredHint" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" id="delete-cal-event-btn" class="btn-danger" data-i18n="common.deleteBtn" hidden>Sil</button>
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-cal-event-btn" class="btn-secondary" data-i18n="common.cancelBtn">Vazgeç</button>
+            <button type="submit" class="btn-primary btn-todo" data-i18n="common.saveBtn">Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Önce dil sözlüğü, tema motoru, Plus kapısı, bütçe kilidi, takvim bildirimleri, akıllı reyon, bütçe, sürükle-bırak ve en son ana uygulama yüklenir -->
   <script src="i18n.js"></script>
   <script src="themes.js"></script>
   <script src="entitlements.js"></script>
   <script src="budget-lock.js"></script>
+  <script src="reminders.js"></script>
   <script src="shopping-smart.js"></script>
   <script src="budget.js"></script>
   <script src="reorder.js"></script>
