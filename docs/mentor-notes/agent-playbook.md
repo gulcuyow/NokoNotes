@@ -1,6 +1,6 @@
 # NokoNotes — Antigravity Teknik Görev Rehberi (Mentor Playbook)
 
-Bu dosya, [README.md](README.md) içindeki mentor önerilerinin teknik karşılığını, dosya/satır referanslarını, **Clean Code & SOLID** kriterlerini ve kabul koşullarını içerir.
+Bu dosya, [README.md](README.md) içindeki mentor önerilerinin teknik karşılığını, dosya/satır referanslarını, **Clean Code & SOLID** kriterlerini ve kabul koşullarını içerir. `v2.4.0` sonrası eklenen backend bugfix (`A-01` – `A-06`) ve sadeleştirme (`B-01` – `B-06`) maddeleri için [mentor-reply-v2.4.0.md](mentor-reply-v2.4.0.md) dosyasına bak.
 
 > **Önemli İletişim ve Çalışma Kuralı:**  
 > 1. Proje sahibi yazılım geliştirici değildir; kullanıcıya açıklamaları teknik jargon kullanmadan, sade günlük Türkçe ve kullanıcı etkisi odağıyla yap.  
@@ -15,7 +15,7 @@ Bu dosya, [README.md](README.md) içindeki mentor önerilerinin teknik karşıl�
 | Kod | Öncelik | Başlık | Ana Dosyalar | Durum |
 | --- | --- | --- | --- | --- |
 | `M-01` | 🔴 Öncelik 1 | Gizlilik politikasındaki taslak e-posta notunu temizle | `docs/privacy-policy.html` | `[ ]` Açık |
-| `M-02` | 🔴 Öncelik 1 | CI debug APK için sabit keystore desteği (üstüne güncelleme) | `.github/workflows/build-android-apk.yml` | `[ ]` Açık |
+| `M-02` | 🔴 Öncelik 1 | CI debug APK için sabit keystore desteği (üstüne güncelleme) | `.github/workflows/build-android-apk.yml` | `[x]` Tamamlandı |
 | `M-03` | 🔴 Öncelik 1 | Android geri tuşu modal kapatma & bütçe geri dönüşü | `app.js`, `index.html` | `[x]` Tamamlandı |
 | `M-04` | 🔴 Öncelik 1 | Taksitli işlem silmede 3 seçenekli güvenli diyalog | `budget.js`, `app.js`, `index.html`, `i18n.js` | `[x]` Tamamlandı |
 | `M-05` | 🔴 Öncelik 1 | Yedekten geri yüklemede önce bellek içi doğrulama | `app.js` | `[x]` Tamamlandı |
@@ -23,14 +23,14 @@ Bu dosya, [README.md](README.md) içindeki mentor önerilerinin teknik karşıl�
 | `M-07` | 🟡 Öncelik 2 | `detectShoppingCategory` locale küçük harf düzeltmesi | `shopping-smart.js` | `[x]` Tamamlandı |
 | `M-08` | 🟡 Öncelik 2 | `herhangiBirModalAcikMi()` içine `shoppingEditModal` (genel seçici) | `app.js` | `[x]` Tamamlandı |
 | `M-09` | 🟡 Öncelik 2 | Bütçe kenar durumları (devir, farklı ay bildirimi, maxlength) | `budget.js`, `index.html`, `i18n.js` | `[x]` Tamamlandı |
-| `M-10` | 🟡 Öncelik 2 | 1.49 MB `icon-only.png` yerine hafif favicon/web ikonu | `index.html`, `scripts/prepare-web.js`, `sw.js` | `[ ]` Açık |
+| `M-10` | 🟡 Öncelik 2 | 1.49 MB `icon-only.png` yerine hafif favicon/web ikonu | `index.html`, `scripts/prepare-web.js`, `sw.js` | `[x]` Tamamlandı |
 | `M-11` | 🟡 Öncelik 2 | CI hızlandırma, dakika tasarrufu, DRY ortak kurulum & kalite kapısı | `.github/workflows/*.yml`, `scripts/` | `[ ]` Açık |
 | `M-12` | 🟢 Öncelik 3 | Tek kaynaktan (`package.json`) sürüm senkronizasyonu | `scripts/`, `package.json`, `app.js`, `sw.js`, `index.html` | `[ ]` Açık |
 | `M-13` | 🟢 Öncelik 3 | `package-lock.json` commit + CI'da `npm ci` ve npm cache | `package-lock.json`, `.github/workflows/*.yml` | `[ ]` Açık |
 | `M-14` | 🟢 Öncelik 3 | `ekraniGuncelle()` hedefli/kısmi yeniden çizim | `app.js`, `budget.js` | `[ ]` Açık |
 | `M-15` | 🟢 Öncelik 3 | Ölü kod temizliği + sıfır bağımlılıklı `node --test` kontrolü | `i18n.js`, `tests/` | `[ ]` Açık |
 | `M-16` | 🟢 Öncelik 3 | Kademeli Clean Code & SOLID mimari sadeleştirme | `app.js`, `budget.js`, `index.html`, `scripts/prepare-web.js`, `sw.js` | `[ ]` Açık |
-| `M-17` | 🟢 Öncelik 3 | "NokoNotes Plus" özellik kapısı (`FEATURE_CATALOG` + `BillingAdapter` — SOLID) | yeni `entitlements.js`, `index.html`, `i18n.js`, `scripts/prepare-web.js`, `sw.js` | `[ ]` Açık |
+| `M-17` | 🟢 Öncelik 3 | "NokoNotes Plus" özellik kapısı (`FEATURE_CATALOG` + `BillingAdapter` — SOLID) | yeni `entitlements.js`, `index.html`, `i18n.js`, `scripts/prepare-web.js`, `sw.js` | `[x]` Tamamlandı |
 
 ---
 
@@ -213,12 +213,12 @@ Değişikliği bitirmeden önce kendine şu 5 soruyu sor:
 
 **Windows PowerShell:**
 ```powershell
-foreach ($f in 'app.js','budget.js','shopping-smart.js','i18n.js','sw.js') { node --check $f; if ($LASTEXITCODE -ne 0) { exit 1 } }; Write-Output "JS syntax: OK"
+foreach ($f in 'i18n.js','themes.js','entitlements.js','budget-lock.js','reminders.js','shopping-smart.js','budget.js','reorder.js','app.js','sw.js') { node --check $f; if ($LASTEXITCODE -ne 0) { exit 1 } }; Write-Output "JS syntax: OK"
 ```
 
 **macOS / Linux (Bash):**
 ```bash
-node --check app.js && node --check budget.js && node --check shopping-smart.js && node --check i18n.js && node --check sw.js
+for f in i18n.js themes.js entitlements.js budget-lock.js reminders.js shopping-smart.js budget.js reorder.js app.js sw.js; do node --check "$f" || exit 1; done && echo "JS syntax: OK"
 ```
 
 ### 2. 8 Dil `i18n` Anahtar Eşitliği Kontrolü

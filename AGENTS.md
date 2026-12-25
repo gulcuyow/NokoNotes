@@ -26,9 +26,14 @@ Bu dosya, **NokoNotes** reposunda çalışan Antigravity (ve diğer AI ajanları
 ## 2. Dosya Yapısı ve Yükleme Sırası
 [index.html](index.html) içindeki `<script>` sırası global bağımlılık nedeniyle korunmalıdır:
 1. `i18n.js` — `APP_BRAND_NAME`, `LANGUAGES` (8 dil), `CURRENCIES`, `THEMES`, `TRANSLATIONS`, `t()`, `detectBrowserLanguage()`, `yuzdeFormatla()`
-2. `shopping-smart.js` — `SHOPPING_CATEGORIES`, `COMMON_GROCERY_SUGGESTIONS`, `temizleUrunAdi()`, `detectShoppingCategory()`, `getCategoryMeta()`
-3. `budget.js` — Bütçe, taksit, sabit gider, birikim kumbarası, aylık özet matematiği (`hesaplaAyOzeti`)
-4. `app.js` — Ana `state`, `localStorage` kalıcılığı, sekmeler, modallar, yedekleme/CSV, açılış animasyonu & Web Audio ses motoru, Capacitor geri tuşu
+2. `themes.js` — 42 temalık katalog (`THEME_GROUPS`, `EXTRA_THEME_CATALOG`) ve kontrast/pigment motoru (`dinamikTemaUygula`, `temaKoyuMu`)
+3. `entitlements.js` — Merkezi `PLUS_ENABLED`, `FEATURE_CATALOG`, `FREE_LIMITS` ve `BillingAdapter` katmanı
+4. `budget-lock.js` — 4 haneli PIN + kurtarma sorusu özetleme ve 5 yanlış deneme bekleme kilidi
+5. `reminders.js` — Takvim saat/tekrarlama ve `@capacitor/local-notifications` bildirim motoru
+6. `shopping-smart.js` — `SHOPPING_CATEGORIES`, `COMMON_GROCERY_SUGGESTIONS`, `temizleUrunAdi()`, `detectShoppingCategory()`, `getCategoryMeta()`
+7. `budget.js` — Bütçe, taksit, sabit gider, birikim kumbarası, aylık özet matematiği (`hesaplaAyOzeti`)
+8. `reorder.js` — Dokunmatik/fare destekli sürükle-bırak sıralama yardımcısı (`dizideTasi`, `surukleSiralaBagla`)
+9. `app.js` — Ana `state`, `localStorage` kalıcılığı, sekmeler, modallar, yedekleme/CSV, açılış animasyonu & Web Audio ses motoru, Capacitor geri tuşu
 
 Yardımcı ve derleme dosyaları:
 - `scripts/prepare-web.js` — `www/` içine kopyalanacak dosyaları belirler. Yeni bir web dosyası/asset eklenirse buraya (ve PWA önbelleği için `sw.js` içine) eklenmelidir.
@@ -84,6 +89,7 @@ Kod tabanı büyüdükçe yeni özellik (veya Plus özelliği) eklerken eski ça
   - [docs/mentor-notes/README.md](docs/mentor-notes/README.md) — Proje sahibi için sade, jargonsuz özet ve hazır istemler.
   - [docs/mentor-notes/monetization-guide.md](docs/mentor-notes/monetization-guide.md) — Gelir modeli, ücretsiz/Plus ayrımı ve Google Play strateji rehberi.
   - [docs/mentor-notes/agent-playbook.md](docs/mentor-notes/agent-playbook.md) — `M-01` .. `M-17` kodlu teknik görev detayları, SOLID/Clean Code kriterleri ve durum tablosu.
+  - [docs/mentor-notes/mentor-reply-v2.4.0.md](docs/mentor-notes/mentor-reply-v2.4.0.md) — `v2.4.0` inceleme yanıtı, 3 soruya mentor kararları ve `A-01`..`A-06` / `B-01`..`B-06` backend bugfix & sadeleştirme listesi.
 - Kullanıcı bir mentor maddesi üzerinde çalışmak istediğinde (ör. *"M-03'ü yapalım"*):
   1. Önce `docs/mentor-notes/agent-playbook.md` içindeki ilgili maddeyi oku.
   2. Kullanıcıya teknik terim kullanmadan 2–3 cümleyle neyin iyileşeceğini anlat.

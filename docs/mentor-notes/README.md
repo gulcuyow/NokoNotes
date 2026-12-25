@@ -4,7 +4,8 @@
 > **İncelenen Sürüm:** `v2.0.2`  
 > **Not:** Bu klasör, uygulamana hiç dokunmadan sana ve Antigravity'ye yol göstermek için bırakıldı. Burada teknik terim bilmene gerek yok; neyi ne zaman yaptırmak istersen başındaki kodu (ör. **`M-03`**) Antigravity'ye söylemen yeterli.  
 > **Gelir Modeli & Premium Fikirleri:** Google Play'de para kazanma seçeneklerini (reklam vs. küçük premium özellikler) ve hangi özelliklerin **"NokoNotes Plus"** olabileceğini ayrı rehberde topladık: **[Gelir Modeli ve Premium Rehberi](monetization-guide.md)**.  
-> **Son Güncelleme & Teknik Rapor (`v2.3.0`):** mufuks için hazırlanan son gelişmeler, 8-persona (Ücretsiz + Plus) simülasyon ve Frontend/Backend inceleme özeti: **[v2.3.0 Geliştirme ve QA Raporu](progress-report-v2.3.0.md)**.
+> **Son Güncelleme & Teknik Rapor (`v2.3.0`):** mufuks için hazırlanan son gelişmeler, 8-persona (Ücretsiz + Plus) simülasyon ve Frontend/Backend inceleme özeti: **[v2.3.0 Geliştirme ve QA Raporu](progress-report-v2.3.0.md)**.  
+> **Mentor Yanıtı & Temizlik Planı (`v2.4.0`):** Rapordaki 3 soruya yanıtlar + tasarımı değiştirmeden yapılacak backend bugfix (`A-01` – `A-06`) ve sadeleştirme (`B-01` – `B-06`) listesi: **[v2.4.0 Mentor Yanıtı](mentor-reply-v2.4.0.md)**.
 
 ---
 
@@ -67,7 +68,7 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
   2. Harcama eklerken tarihi başka bir aya seçersen kayıt o aya gidiyor ama ekranda kısa bir bilgi görünmediği için "eklenmedi mi?" diye şaşırtabiliyor.
   3. Harcama açıklaması eklerken 80 harf izin verirken düzenlerken 60 harfle sınırlıyor; ikisini eşitleyelim.
 
-- [ ] **`M-10` · Uygulamanın paket boyutunu ~1.5 MB küçült**  
+- [x] **`M-10` · Uygulamanın paket boyutunu ~1.5 MB küçült** *(v2.4.0'da tamamlandı)*  
   *Ne olur?* Küçük sekme ikonu için 1.5 MB'lık dev bir resim dosyası pakete dahil ediliyor. Aynı ikonun 56 KB'lık hafif hâlini kullanmak uygulamayı gereksiz yükten kurtarır.
 
 - [ ] **`M-11` · GitHub otomatik derlemesini hızlandır ve ücretsiz dakikanı koru**  
