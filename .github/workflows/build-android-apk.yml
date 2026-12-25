@@ -3,11 +3,23 @@ name: NokoNotes Android APK Olustur
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - 'docs/**'
+      - 'AGENTS.md'
+      - '**.md'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Proje dosyalarini al
@@ -17,6 +29,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: "npm"
 
       - name: Java 21 kur (Android 16 / API 36 icin)
         uses: actions/setup-java@v4
@@ -24,44 +37,35 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Paketleri yukle
-        run: npm install
+      - name: Gradle onbellegini yukle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/configure-android-release.js') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
-      - name: Web dosyalarini hazirla
+      - name: Paketleri kararli surumlerle yukle
+        run: npm ci
+
+      - name: Otomatik kalite ve tutarlilik testlerini calistir
+        run: npm test
+
+      - name: Surum bilgisini oku
+        id: meta
+        run: |
+          APP_VERSION=$(node -e "process.stdout.write(String(require('./package.json').version))")
+          VERSION_CODE=$(node -e "process.stdout.write(String(require('./package.json').versionCode))")
+          echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Web dosyalarini hazirla ve surumu dogrula
         run: npm run prepare:web
 
-      - name: Android projesini olustur ve esitle
-        run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-
-      - name: Uygulama ikonu ve acilis ekranini yerlestir
-        run: |
-          npx capacitor-assets generate --android \
-            --iconBackgroundColor '#d8e7da' \
-            --iconBackgroundColorDark '#1c1b18' \
-            --splashBackgroundColor '#d8e7da' \
-            --splashBackgroundColorDark '#1c1b18'
-          if [ -f "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png" ] || [ -f "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png" ]; then
-            rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
-            rm -f android/app/src/main/res/drawable/ic_launcher_foreground.xml
-            mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-            BG_REF="@color/ic_launcher_background"
-            if [ -f "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png" ] || [ -f "android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png" ]; then
-              BG_REF="@mipmap/ic_launcher_background"
-            fi
-            cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << EOF
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="${BG_REF}"/>
-              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
-            cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          fi
-          npx cap sync android
+      - name: Android projesini, ikonlari ve acilis ekranini hazirla
+        run: bash scripts/setup-android-assets.sh
 
       - name: Android 16 (API 36) ve guvenlik denetimini uygula
         run: npm run configure:android
@@ -73,14 +77,16 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease --no-daemon
 
       - name: APK dosyasini paketle ve evrensel v1+v2+v3 imzasini dogrula
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          APP_VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-          trap 'rm -f "${RUNNER_TEMP}/nokonotes-debug.keystore" nokonotes-aligned.apk nokonotes.apk.idsig' EXIT
+          APK_OUT="nokonotes-v${APP_VERSION}.apk"
+          trap 'rm -f "${RUNNER_TEMP}/nokonotes-debug.keystore" nokonotes-aligned.apk "${APK_OUT}.idsig"' EXIT
           RAW_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           if [ ! -f "${RAW_APK}" ]; then
             RAW_APK="android/app/build/outputs/apk/release/app-release.apk"
@@ -114,7 +120,7 @@ jobs:
               --v1-signing-enabled true \
               --v2-signing-enabled true \
               --v3-signing-enabled true \
-              --out nokonotes.apk \
+              --out "${APK_OUT}" \
               nokonotes-aligned.apk
           else
             echo "UYARI: DEBUG_KEYSTORE_BASE64 secret tanimli degil; gecici muhurle imzalaniyor."
@@ -138,26 +144,26 @@ jobs:
               --v1-signing-enabled true \
               --v2-signing-enabled true \
               --v3-signing-enabled true \
-              --out nokonotes.apk \
+              --out "${APK_OUT}" \
               nokonotes-aligned.apk
           fi
 
-          ls -lh nokonotes.apk
-          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --min-sdk-version 21 --print-certs nokonotes.apk
-          "${BUILD_TOOLS_DIR}/zipalign" -c 4 nokonotes.apk && echo "zipalign 4-byte: OK" || echo "zipalign bilgi: farkli hizalama"
-          python3 -c "import zipfile; z=zipfile.ZipFile('nokonotes.apk'); print('DEX header:', repr(z.read('classes.dex')[:8])); print('Native .so:', [n for n in z.namelist() if n.endswith('.so')]); print('META-INF:', [n for n in z.namelist() if n.startswith('META-INF/')]); r=z.getinfo('resources.arsc'); print('resources.arsc compress_type:', r.compress_type, '(0=Stored OK)')"
-          BADGING=$("${BUILD_TOOLS_DIR}/aapt2" dump badging nokonotes.apk)
+          ls -lh "${APK_OUT}"
+          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --min-sdk-version 21 --print-certs "${APK_OUT}"
+          "${BUILD_TOOLS_DIR}/zipalign" -c 4 "${APK_OUT}" && echo "zipalign 4-byte: OK" || echo "zipalign bilgi: farkli hizalama"
+          APK_OUT="${APK_OUT}" python3 -c "import os, zipfile; z=zipfile.ZipFile(os.environ['APK_OUT']); print('DEX header:', repr(z.read('classes.dex')[:8])); print('Native .so:', [n for n in z.namelist() if n.endswith('.so')]); print('META-INF:', [n for n in z.namelist() if n.startswith('META-INF/')]); r=z.getinfo('resources.arsc'); print('resources.arsc compress_type:', r.compress_type, '(0=Stored OK)')"
+          BADGING=$("${BUILD_TOOLS_DIR}/aapt2" dump badging "${APK_OUT}")
           printf '%s\n' "${BADGING}" | grep -v "^application-label-" || true
           if printf '%s\n' "${BADGING}" | grep -qi "testOnly"; then
             echo "HATA: APK icinde testOnly bayragi tespit edildi!"
             exit 1
           fi
-          XMLTREE=$("${BUILD_TOOLS_DIR}/aapt2" dump xmltree nokonotes.apk --file AndroidManifest.xml)
+          XMLTREE=$("${BUILD_TOOLS_DIR}/aapt2" dump xmltree "${APK_OUT}" --file AndroidManifest.xml)
           printf '%s\n' "${XMLTREE}" | grep -E "E: (activity|service|receiver|provider|uses-sdk|uses-permission|uses-feature)|A: android:(name|exported|authorities|minSdkVersion|targetSdkVersion|testOnly)" || true
 
       - name: APK dosyasini indirilebilir olarak yukle
         uses: actions/upload-artifact@v4
         with:
-          name: nokonotes-android-apk
-          path: nokonotes.apk
+          name: nokonotes-v${{ steps.meta.outputs.version }}-apk
+          path: nokonotes-v${{ steps.meta.outputs.version }}.apk
           retention-days: 30

@@ -85,6 +85,8 @@ if (fs.existsSync(appGradlePath)) {
 }
 
 // 3. proguard-rules.pro — Capacitor pluginleri icin guvenli R8/ProGuard kurallari
+// Not: WebView tabanli Capacitor uygulamasinda minifyEnabled bilincli olarak false birakilir;
+// yalnizca ileride native kod kucultme acilirsa eklentilerin bozulmamasi icin koruma kurallari eklenir (M-06).
 const proguardPath = path.join(androidDir, 'app', 'proguard-rules.pro');
 const capKeepRules = `
 # NokoNotes — Capacitor WebView ve eklenti koruma kurallari

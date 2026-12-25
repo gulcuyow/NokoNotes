@@ -190,18 +190,48 @@ function varsayilanButceVerisi() {
   };
 }
 
+function _butceGecerliNesneMi(val) {
+  return Boolean(val && typeof val === "object" && !Array.isArray(val));
+}
+
+function _guvenliButceSayisi(val, varsayilan = 0) {
+  if (
+    val === null ||
+    val === undefined ||
+    typeof val === "boolean" ||
+    (typeof val === "string" && !val.trim())
+  ) {
+    return varsayilan;
+  }
+  const n = Number(val);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : varsayilan;
+}
+
 function butceVerisiniDogrula(raw) {
-  if (!raw || typeof raw !== "object") {
+  if (!_butceGecerliNesneMi(raw)) {
     return varsayilanButceVerisi();
   }
-  const months = raw.months && typeof raw.months === "object" ? { ...raw.months } : {};
+  const months = {};
+  if (_butceGecerliNesneMi(raw.months)) {
+    Object.entries(raw.months).forEach(([mk, val]) => {
+      if (!/^\d{4}-\d{2}$/.test(mk) || !_butceGecerliNesneMi(val)) return;
+      months[mk] = {
+        ...val,
+        limit: _guvenliButceSayisi(val.limit, 0),
+        cardPaid: _guvenliButceSayisi(val.cardPaid, 0),
+        savedOut: _guvenliButceSayisi(val.savedOut, 0),
+      };
+    });
+  }
   const buAy = simdikiAyAnahtari();
   if (Object.keys(months).length === 0) {
     months[buAy] = { limit: 0, cardPaid: 0, savedOut: 0 };
     months[ayEkle(buAy, 1)] = { limit: 0, cardPaid: 0, savedOut: 0 };
   }
 
-  let savings = Array.isArray(raw.savings) ? raw.savings : varsayilanKumbaralar();
+  let savings = Array.isArray(raw.savings)
+    ? raw.savings.filter(_butceGecerliNesneMi)
+    : varsayilanKumbaralar();
   const eskiBosKumbaralarMi =
     savings.length === 4 &&
     savings.every((s) => /^sv-[1-4]$/.test(s.id) && (Number(s.amount) || 0) === 0);
@@ -214,7 +244,7 @@ function butceVerisiniDogrula(raw) {
       "sv-3": { key: "eur",  names: ["euro", "euros", "ユーロ"] },
       "sv-4": { key: "gold", names: ["altın", "gold", "or", "oro", "ゴールド"] },
     };
-    savings = savings.map((s) => {
+    savings = savings.map((s, idx) => {
       let item = s;
       if (!item.defaultKey && eskiEtiketEslesme[item.id]) {
         const info = eskiEtiketEslesme[item.id];
@@ -234,14 +264,75 @@ function butceVerisiniDogrula(raw) {
       ) {
         item = { ...item, unit: null };
       }
-      return item;
+      return {
+        ...item,
+        id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `sv-fix-${idx + 1}`,
+        label: typeof item.label === "string" ? item.label : "",
+        amount: _guvenliButceSayisi(item.amount, 0),
+      };
     });
   }
 
+  const transactions = Array.isArray(raw.transactions)
+    ? raw.transactions
+        .filter((tx) => {
+          if (!_butceGecerliNesneMi(tx)) return false;
+          if (typeof tx.monthKey !== "string" || !/^\d{4}-\d{2}$/.test(tx.monthKey)) return false;
+          if (
+            tx.amount === null ||
+            tx.amount === undefined ||
+            typeof tx.amount === "boolean" ||
+            (typeof tx.amount === "string" && !tx.amount.trim())
+          ) {
+            return false;
+          }
+          const tutar = Number(tx.amount);
+          return Number.isFinite(tutar) && tutar >= 0;
+        })
+        .map((tx, idx) => {
+          const tur = tx.type === "income" ? "income" : "expense";
+          return {
+            ...tx,
+            id: typeof tx.id === "string" && tx.id.trim() ? tx.id.trim() : `tx-fix-${idx + 1}`,
+            type: tur,
+            amount: _guvenliButceSayisi(tx.amount, 0),
+            category:
+              typeof tx.category === "string" && tx.category.trim()
+                ? tx.category
+                : (tur === "income" ? "other_in" : "other"),
+            note: typeof tx.note === "string" ? tx.note : "",
+            payment: tur === "income" ? "cash" : (tx.payment === "card" ? "card" : "cash"),
+            recurring: tur === "expense" ? Boolean(tx.recurring) : false,
+          };
+        })
+    : [];
+
+  const customCategories = Array.isArray(raw.customCategories)
+    ? raw.customCategories
+        .filter(
+          (c) =>
+            _butceGecerliNesneMi(c) &&
+            typeof c.id === "string" &&
+            c.id.trim() &&
+            (c.type === "income" || c.type === "expense")
+        )
+        .map((c) => {
+          const temiz = {
+            ...c,
+            id: c.id.trim(),
+            icon: typeof c.icon === "string" && c.icon.trim() ? c.icon : "🏷️",
+          };
+          if (!c.presetKey) {
+            temiz.name = typeof c.name === "string" ? c.name : "";
+          }
+          return temiz;
+        })
+    : [];
+
   return {
     months,
-    transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
-    customCategories: Array.isArray(raw.customCategories) ? raw.customCategories : [],
+    transactions,
+    customCategories,
     savings,
   };
 }

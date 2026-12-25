@@ -25,8 +25,7 @@
 
 3. **Sıradaki Öncelik Sırası:**
    - `Bug #31`, `Bug #34` ve `M-10` zaten `v2.4.0` ile tamamlandı.
-   - Sıradaki yayın öncesi öncelik sırası: **`M-01` → `M-06` → `M-11`**.
-   - Bunun yanında tasarıma dokunmadan ve yeni özellik eklemeden aşağıdaki **A (Backend Bugfix)** ve **B (Clean Code / Overcode Temizliği)** maddeleriyle kod tabanı tertemiz hâle getirilebilir.
+   - Yayın öncesi planlanan `M-06`, `M-11` (ve `M-12`, `M-13`, `M-16`) ile aşağıdaki **A / B** maddeleri tamamlandı; mentor listesinde geriye yalnızca **`M-01`** kaldı (detaylar Bölüm 5'te).
 
 ---
 
@@ -105,3 +104,40 @@
 
 - **`B-06` — Harici Paketsiz Mini Test Ağı (`M-15`):**
   - `tests/health.test.js` ve `"test": "node --test tests/*.test.js"` ekle: 10 JS dosyası sözdizimi, 8 dil `i18n` eşitliği, `index.html` `data-i18n` bütünlüğü, `detectShoppingCategory`, `kurtarmaOzetle`, `veriyiNormalizeEt` ve `hesaplaAyOzeti` testleri < 1 sn'de koşsun.
+
+---
+
+## 5. Tamamlanan Mimari İyileştirmeler & Yayın Öncesi El Devri Notu
+
+### Gülçin İçin Sade Özet ("Tasarımına Hiç Dokunulmadı")
+
+Ekranların, renklerin, yazıların ve uygulama içi akışın tamamı birebir korundu. Yalnızca arka planda uygulamanın uzun vadede daha sağlam, daha güvenli ve daha hızlı derlenir olması için kalan teknik maddeler (`M-06`, `M-11`, `M-12`, `M-13`, `M-16`) ve 3 güvenlik katmanı tamamlandı:
+
+- **Bütçe gizliliği güçlendi:** Bütçe kilidi açıkken uygulamayı alta aldığında (veya başka uygulamaya geçtiğinde) açık bütçe pencereleri kapanıyor ve Bütçe otomatik olarak yeniden kilitleniyor.
+- **Gece yarısı tarih yenilemesi:** Uygulama açık unutulup ertesi güne geçildiğinde takvim ve tarih alanları kendini otomatik olarak yeni güne güncelliyor.
+- **Bozuk yedek koruması:** Dışarıdan bozuk veya eksik bir yedek dosyası seçilse bile uygulama sayı hatasına düşmeden güvenli biçimde temizliyor.
+- **Düzenli dosya yapısı:** Büyük ana dosya düzenli ve küçük parçalara (pencereler, veri kaydı, açılış sesi) ayrıldı; yeni özellik eklerken eski ekranların bozulma riski azaldı.
+- **Daha hızlı ve güvenli derleme:** Sadece not/belge güncellendiğinde GitHub boşuna 5 dakikalık Android derlemesi çalıştırmıyor; indirilen APK ve mağaza paketinin adına sürüm numarası ekleniyor ve mağaza paketinin gerçekten imzalandığı otomatik doğrulanıyor.
+
+Mentor listesindeki **17 maddeden 16'sı tamamlandı.**
+
+### Google Play `v1.0.0` (Ücretsiz İlk Çıkış) Öncesi Kalan 3 Adım
+
+1. **`M-01` — Destek e-postasını ekle:** [docs/privacy-policy.html](../privacy-policy.html) içindeki taslak uyarısını kaldırıp kendi gerçek destek e-postanı yaz.
+2. **Test Modu düğmesini mağaza öncesi gizle (Önemli):** Şu an NokoNotes Plus penceresinde geliştirme amaçlı *"Test Modu: Plus'ı Ücretsiz Aç"* düğmesi görünüyor. Google Play'e ilk ücretsiz `v1.0.0` sürümünü yüklemeden önce bu test düğmesini gizlemek (ve `v1.0.0` sürümünde nelerin ücretsiz/gizli kalacağını netleştirmek) gerekir; aksi hâlde mağaza incelemesinde test satın alma düğmesi reddedilebilir.
+3. **Sürüm ve mağaza anahtarları:**
+   - Mağazaya ilk çıkışta sürümü `1.0.0` yaparken `package.json` içindeki `versionCode` değerini **`10`** yap (asla geriye çekme) ve Antigravity'den tek komutla tüm dosyalara eşitlemesini iste.
+   - Mağaza paketi (AAB) üretmeden önce GitHub ayarlarına 4 imzalama anahtarını ekle (eksik biri varsa sistem artık ilk 10 saniyede hangi anahtarın eksik olduğunu söylüyor).
+
+*(Test telefonunda yeni APK kurulduğunda 1 dakikalık hızlı kontrol: Bütçe kilitliyken uygulamayı alta alıp geri dönünce tekrar PIN istiyor mu, geri tuşu açık pencereleri temiz kapatıyor mu?)*
+
+### Antigravity İçin Kısa Teknik El Devri Kuralları
+
+Bu commit'lerden sonra repoda geçerli yeni yapılar:
+1. **Yeni modüller & yükleme sırası (`AGENTS.md` Bölüm 2):** `dialogs.js` (dialog motoru + OCP `MODAL_CLOSERS`, `reminders.js` ve `budget.js` öncesinde yüklenir), `storage.js` (kalıcılık, öğe bazlı şema temizliği, pano ve paylaşım), `splash-audio.js` (açılış animasyonu ve Web Audio sentezi). Yeni bir web JS dosyası eklendiğinde `index.html`, `scripts/prepare-web.js` ve `sw.js` listelerinin üçü de güncellenmelidir (`npm test` bunu zorunlu kontrol eder).
+2. **Yeni modal eklerken:** `app.js` içinde `modalKapaticiKaydet("yeni-modal-id", kapatmaFonksiyonu)` kaydı ekle. Tüm `.modal-backdrop` pencerelerinin kayıtlı olduğu `tests/health.test.js` tarafından otomatik doğrulanır.
+3. **Tek kaynaktan sürüm yükseltme (`M-12`):** Yalnızca `package.json` (`version`, `versionCode`) düzenle ve `npm run version:sync` çalıştır (`app.js`, `sw.js`, `index.html`, `scripts/configure-android-release.js` otomatik eşitlenir; `npm run prepare:web` ve `npm test` sürüm kaymasında hata verir).
+4. **Kilitli bağımlılıklar (`M-13`):** CI artık `npm ci` kullanır. `package.json` bağımlılıkları değişirse `npm install --package-lock-only` ile `package-lock.json` güncellenmelidir.
+5. **Ortak Android kurulumu (`M-11`):** İkon/açılış ekranı veya Capacitor Android kurulum ayarları iki workflow'da değil, yalnızca `scripts/setup-android-assets.sh` (LF satır sonu zorunlu) içinde düzenlenir.
+6. **Her değişiklik sonrası doğrulama:** `npm test && npm run version:check` çalıştır (11 test, < 0.5 sn).
+

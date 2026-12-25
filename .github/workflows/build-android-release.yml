@@ -3,18 +3,47 @@ name: NokoNotes Google Play Release AAB Olustur
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-android-release-aab:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Proje dosyalarini al
         uses: actions/checkout@v4
 
+      - name: Gizli imzalama anahtarlarini kontrol et
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          MISSING=""
+          [ -n "${KEYSTORE_BASE64:-}" ] || MISSING="${MISSING} KEYSTORE_BASE64"
+          [ -n "${KEYSTORE_PASSWORD:-}" ] || MISSING="${MISSING} KEYSTORE_PASSWORD"
+          [ -n "${KEY_ALIAS:-}" ] || MISSING="${MISSING} KEY_ALIAS"
+          [ -n "${KEY_PASSWORD:-}" ] || MISSING="${MISSING} KEY_PASSWORD"
+          if [ -n "${MISSING}" ]; then
+            echo "HATA: GitHub Secrets icinde eksik tanimlar var:${MISSING}"
+            echo "Settings -> Secrets and variables -> Actions bolumune KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD ekleyin."
+            exit 1
+          fi
+          echo "Tum imzalama anahtarlari (4/4) mevcut."
+
       - name: Node.js 22 kur
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: "npm"
 
       - name: Java 21 kur (Android 16 / API 36 icin)
         uses: actions/setup-java@v4
@@ -22,52 +51,35 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Gizli imzalama anahtarini kontrol et
+      - name: Gradle onbellegini yukle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'scripts/configure-android-release.js') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Paketleri kararli surumlerle yukle
+        run: npm ci
+
+      - name: Otomatik kalite ve tutarlilik testlerini calistir
+        run: npm test
+
+      - name: Surum bilgisini oku
+        id: meta
         run: |
-          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
-            echo "HATA: GitHub Secrets icinde KEYSTORE_BASE64 tanimli degil!"
-            echo "Settings -> Secrets and variables -> Actions bolumune KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD ekleyin."
-            exit 1
-          fi
+          APP_VERSION=$(node -e "process.stdout.write(String(require('./package.json').version))")
+          VERSION_CODE=$(node -e "process.stdout.write(String(require('./package.json').versionCode))")
+          echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
 
-      - name: Paketleri yukle
-        run: npm install
-
-      - name: Web dosyalarini hazirla
+      - name: Web dosyalarini hazirla ve surumu dogrula
         run: npm run prepare:web
 
-      - name: Android projesini olustur ve esitle
-        run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-
-      - name: Uygulama ikonu ve acilis ekranini yerlestir
-        run: |
-          npx capacitor-assets generate --android \
-            --iconBackgroundColor '#d8e7da' \
-            --iconBackgroundColorDark '#1c1b18' \
-            --splashBackgroundColor '#d8e7da' \
-            --splashBackgroundColorDark '#1c1b18'
-          if [ -f "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png" ] || [ -f "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png" ]; then
-            rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
-            rm -f android/app/src/main/res/drawable/ic_launcher_foreground.xml
-            mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-            BG_REF="@color/ic_launcher_background"
-            if [ -f "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png" ] || [ -f "android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png" ]; then
-              BG_REF="@mipmap/ic_launcher_background"
-            fi
-            cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << EOF
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="${BG_REF}"/>
-              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
-            cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          fi
-          npx cap sync android
+      - name: Android projesini, ikonlari ve acilis ekranini hazirla
+        run: bash scripts/setup-android-assets.sh
 
       - name: Android 16 (API 36), surum ve manifest denetimini uygula
         env:
@@ -77,26 +89,43 @@ jobs:
       - name: Android SDK lisanslarini onayla
         run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
-      - name: Imzali Google Play AAB dosyasini derle
+      - name: Imzali Google Play AAB dosyasini derle ve imzasini dogrula
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          APP_VERSION: ${{ steps.meta.outputs.version }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/nokonotes-upload.jks"
-          export KEYSTORE_PATH="${RUNNER_TEMP}/nokonotes-upload.jks"
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease
-          rm -f "${RUNNER_TEMP}/nokonotes-upload.jks"
-
-      - name: AAB dosyasini paketle
-        run: cp android/app/build/outputs/bundle/release/app-release.aab nokonotes-release.aab
+          set -euo pipefail
+          KEYSTORE_FILE="${RUNNER_TEMP}/nokonotes-upload.jks"
+          trap 'rm -f "${KEYSTORE_FILE}"' EXIT
+          printf '%s' "${KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > "${KEYSTORE_FILE}"
+          export KEYSTORE_PATH="${KEYSTORE_FILE}"
+          (
+            cd android
+            chmod +x gradlew
+            ./gradlew bundleRelease --no-daemon
+          )
+          AAB_SRC="android/app/build/outputs/bundle/release/app-release.aab"
+          if [ ! -f "${AAB_SRC}" ]; then
+            echo "HATA: Imzali AAB dosyasi olusturulamadi!"
+            exit 1
+          fi
+          AAB_OUT="nokonotes-v${APP_VERSION}-code${VERSION_CODE}.aab"
+          cp "${AAB_SRC}" "${AAB_OUT}"
+          ls -lh "${AAB_OUT}"
+          VERIFY_OUT=$(jarsigner -verify -verbose -certs "${AAB_OUT}")
+          printf '%s\n' "${VERIFY_OUT}" | tail -n 25
+          if ! printf '%s\n' "${VERIFY_OUT}" | grep -qi "jar verified"; then
+            echo "HATA: AAB imza dogrulamasi basarisiz!"
+            exit 1
+          fi
 
       - name: Imzali AAB dosyasini indirilebilir olarak yukle
         uses: actions/upload-artifact@v4
         with:
-          name: nokonotes-google-play-aab
-          path: nokonotes-release.aab
+          name: nokonotes-v${{ steps.meta.outputs.version }}-code${{ steps.meta.outputs.version_code }}-aab
+          path: nokonotes-v${{ steps.meta.outputs.version }}-code${{ steps.meta.outputs.version_code }}.aab
           retention-days: 30

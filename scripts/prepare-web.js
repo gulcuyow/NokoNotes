@@ -1,8 +1,12 @@
 const fs = require('fs');
 const path = require('path');
+const { syncVersions } = require('./sync-version');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'www');
+
+// Paketleme oncesi surum tutarliligini dogrula (M-12)
+syncVersions({ checkOnly: true });
 
 // Sadece uygulamanin calismasi icin gereken web dosyalarini www/ klasorune kopyalar.
 const WEB_FILES = [
@@ -12,10 +16,13 @@ const WEB_FILES = [
   'themes.js',
   'entitlements.js',
   'budget-lock.js',
+  'dialogs.js',
   'reminders.js',
   'shopping-smart.js',
   'budget.js',
+  'storage.js',
   'reorder.js',
+  'splash-audio.js',
   'app.js',
 ];
 

@@ -29,16 +29,21 @@ Bu dosya, **NokoNotes** reposunda çalışan Antigravity (ve diğer AI ajanları
 2. `themes.js` — 42 temalık katalog (`THEME_GROUPS`, `EXTRA_THEME_CATALOG`) ve kontrast/pigment motoru (`dinamikTemaUygula`, `temaKoyuMu`)
 3. `entitlements.js` — Merkezi `PLUS_ENABLED`, `FEATURE_CATALOG`, `FREE_LIMITS` ve `BillingAdapter` katmanı
 4. `budget-lock.js` — 4 haneli PIN + kurtarma sorusu özetleme ve 5 yanlış deneme bekleme kilidi
-5. `reminders.js` — Takvim saat/tekrarlama ve `@capacitor/local-notifications` bildirim motoru
-6. `shopping-smart.js` — `SHOPPING_CATEGORIES`, `COMMON_GROCERY_SUGGESTIONS`, `temizleUrunAdi()`, `detectShoppingCategory()`, `getCategoryMeta()`
-7. `budget.js` — Bütçe, taksit, sabit gider, birikim kumbarası, aylık özet matematiği (`hesaplaAyOzeti`)
-8. `reorder.js` — Dokunmatik/fare destekli sürükle-bırak sıralama yardımcısı (`dizideTasi`, `surukleSiralaBagla`)
-9. `app.js` — Ana `state`, `localStorage` kalıcılığı, sekmeler, modallar, yedekleme/CSV, açılış animasyonu & Web Audio ses motoru, Capacitor geri tuşu
+5. `dialogs.js` — Promise tabanlı pastel dialog motoru (çakışma korumalı) ve OCP `MODAL_CLOSERS` pencere kapatıcı (`modalKapaticiKaydet`, `acikModaliKapat`, `herhangiBirModalAcikMi`)
+6. `reminders.js` — Takvim saat/tekrarlama ve `@capacitor/local-notifications` bildirim motoru
+7. `shopping-smart.js` — `SHOPPING_CATEGORIES`, `COMMON_GROCERY_SUGGESTIONS`, `temizleUrunAdi()`, `detectShoppingCategory()`, `getCategoryMeta()`
+8. `budget.js` — Bütçe, taksit, sabit gider, birikim kumbarası, şema doğrulama (`butceVerisiniDogrula`) ve aylık özet matematiği (`hesaplaAyOzeti`)
+9. `storage.js` — `STORAGE_KEY`, yerel kalıcılık (`verileriYukle`, `verileriKaydet`), öğe bazlı şema temizliği (`veriyiNormalizeEt`), pano kopyalama (`panoyaKopyala`) ve dosya indirme/paylaşım (`dosyaIndirVeyaPaylas`)
+10. `reorder.js` — Dokunmatik/fare destekli sürükle-bırak sıralama yardımcısı (`dizideTasi`, `surukleSiralaBagla`)
+11. `splash-audio.js` — Açılış animasyonu ve Web Audio organik ses motoru (`acilisAnimasyonunuOynat`)
+12. `app.js` — Ana `state`, sekmeler, modallar, yedekleme/CSV, mobil arka plan yaşam döngüsü ve Capacitor geri tuşu
 
 Yardımcı ve derleme dosyaları:
-- `scripts/prepare-web.js` — `www/` içine kopyalanacak dosyaları belirler. Yeni bir web dosyası/asset eklenirse buraya (ve PWA önbelleği için `sw.js` içine) eklenmelidir.
+- `scripts/sync-version.js` — `package.json` (`version`, `versionCode`) üzerinden tüm dosyalara tek kaynak sürüm senkronu (`npm run version:sync` / `version:check`).
+- `scripts/prepare-web.js` — Sürüm tutarlılığını doğrular ve web dosyalarını `www/` içine kopyalar. Yeni bir web dosyası/asset eklenirse buraya (ve PWA önbelleği için `sw.js` içine) eklenmelidir.
+- `scripts/setup-android-assets.sh` — APK ve Release AAB hatlarının ortak Capacitor + ikon/açılış ekranı kurulum scripti (tek `cap sync`).
 - `scripts/configure-android-release.js` — Android API 36, `versionCode`/`versionName`, `testOnly=false`, ProGuard ve izin denetimi.
-- `.github/workflows/build-android-apk.yml` ve `build-android-release.yml` — Android APK ve Google Play AAB derleme hatları.
+- `.github/workflows/build-android-apk.yml` ve `build-android-release.yml` — Android APK ve Google Play AAB derleme hatları (`npm ci` + `npm test` kapılı).
 
 ## 3. Clean Code & SOLID Tasarım Disiplini (Zorunlu)
 Kod tabanı büyüdükçe yeni özellik (veya Plus özelliği) eklerken eski çalışan yerleri bozmamak için tüm değişikliklerde şu ilkelere uy:
@@ -78,11 +83,11 @@ Kod tabanı büyüdükçe yeni özellik (veya Plus özelliği) eklerken eski ça
 - Yıkıcı işlemlerde (ör. taksit silme) kullanıcıya her zaman güvenli bir **"Vazgeç / Hiçbirini Silme"** seçeneği bırakılmalıdır.
 
 ### D. Sürüm Güncelleme & CI/CD Kuralları
-- Sürüm yükseltilirken (otomatik senkronizasyon kurulana kadar) tüm yerler tutarlı güncellenmelidir: `package.json` (`version`, `versionCode`), `index.html` (`#app-version-footer`), `app.js` (`APP_VERSION`), `sw.js` (`CACHE_NAME`), `scripts/configure-android-release.js`.
+- Sürüm yükseltilirken yalnızca `package.json` (`version`, `versionCode`) güncellenir ve `npm run version:sync` çalıştırılır (`app.js`, `sw.js`, `index.html`, `scripts/configure-android-release.js` otomatik eşitlenir; `npm run prepare:web` ve `npm test` kaymaları anında yakalar).
 - GitHub Actions workflow'larında secret değerleri asla doğrudan `run:` satırına `${{ secrets.* }}` olarak gömülmez, `env:` üzerinden okunur; en az yetki (`permissions: contents: read`) ve `timeout-minutes` tanımlanır; çıktı AAB/APK mutlaka imza doğrulamasından geçirilir.
 
 ### E. Değişiklik Sonrası Doğrulama
-- JS sözdizimi ve 8 dil `i18n` anahtar eşitliği her mantıksal değişiklikten sonra Node ile doğrulanmalıdır (komutlar [docs/mentor-notes/agent-playbook.md](docs/mentor-notes/agent-playbook.md) içinde yer alır).
+- Her mantıksal değişiklikten sonra `npm test` ve `npm run version:check` çalıştırılmalıdır (tüm JS sözdizimi, 8 dil `i18n` eşitliği, sürüm senkronu, bütçe/dialog/depolama ve CI güvenlik testlerini < 1 sn içinde doğrular).
 
 ## 5. Mentor Notları ile Çalışma Protokolü
 - Mentor inceleme notları `docs/mentor-notes/` altında tutulur:

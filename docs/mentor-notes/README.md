@@ -49,7 +49,7 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
 - [x] **`M-05` · Yedek yüklerken mevcut verileri daha güvenli koru**  
   *Ne olur?* *"Yedekten Geri Yükle"* ile bir dosya seçildiğinde uygulama dosyayı tamamen kontrol etmeden mevcut kayıtların üzerine yazıyor. Önce dosyanın sağlam olduğundan emin olup sonra değiştirmesi, yanlış veya bozuk bir dosya seçildiğinde mevcut verilerini korur.
 
-- [ ] **`M-06` · Google Play sürüm paketinin (AAB) hatasız ve imzalı çıktığını garantile**  
+- [x] **`M-06` · Google Play sürüm paketinin (AAB) hatasız ve imzalı çıktığını garantile** *(baştan 4 anahtar kontrolü, temiz silme ve imza doğrulaması eklendi)*  
   *Ne olur?* Mağazaya yüklenecek paketi oluşturan otomatik sistem şu an gizli anahtar şifrelerinden biri eksikse dakikalarca bekleyip en sonda hata veriyor; ayrıca çıkan paketin gerçekten doğru imzalanıp imzalanmadığını kontrol etmiyor. Baştan tam kontrol ve sonda imza doğrulaması eklemek mağaza yüklemesinde sürprizleri sıfırlar.
 
 ---
@@ -71,17 +71,17 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
 - [x] **`M-10` · Uygulamanın paket boyutunu ~1.5 MB küçült** *(v2.4.0'da tamamlandı)*  
   *Ne olur?* Küçük sekme ikonu için 1.5 MB'lık dev bir resim dosyası pakete dahil ediliyor. Aynı ikonun 56 KB'lık hafif hâlini kullanmak uygulamayı gereksiz yükten kurtarır.
 
-- [ ] **`M-11` · GitHub otomatik derlemesini hızlandır ve ücretsiz dakikanı koru**  
+- [x] **`M-11` · GitHub otomatik derlemesini hızlandır ve ücretsiz dakikanı koru** *(belge değişikliklerinde gereksiz derleme kapatıldı, ortak kurulum tekilleştirildi, sürüm adlı paketler ve kalite kontrolü eklendi)*  
   *Ne olur?* Şu an sadece not veya belge dosyası güncellendiğinde bile GitHub sıfırdan 5 dakikalık Android derlemesi yapıyor ve peş peşe yapılan kayıtların hepsini aynı anda çalıştırarak aylık ücretsiz derleme dakikanı harcıyor. Ayrıca iki derleme dosyası birbirinin kopyası olduğu için bir renk veya ayar değişince iki yeri birden değiştirmek gerekiyor. Bunu tek düzenli yapıya alıp hızlandıralım, indirilen dosya adına da sürüm numarasını (ör. `nokonotes-v2.0.2.apk`) yazalım.
 
 ---
 
 ### 🟢 Öncelik 3 — Uygulama Büyüdükçe Rahat Etmek ve "NokoNotes Plus" Altyapısı (`M-12` – `M-17`)
 
-- [ ] **`M-12` · Sürüm numarasını tek yerden güncelle**  
+- [x] **`M-12` · Sürüm numarasını tek yerden güncelle** *(tek komutla tüm dosyalara otomatik sürüm eşitleme kuruldu)*  
   *Ne olur?* Yeni sürüm çıkarırken şu an 5 ayrı dosyada sürüm numarasını tek tek değiştirmek gerekiyor. Tek bir yerden otomatik güncellenirse unutma riski biter.
 
-- [ ] **`M-13` · Arka plan paket sürümlerini sabitle**  
+- [x] **`M-13` · Arka plan paket sürümlerini sabitle** *(paket kilidi eklendi ve kararlı kurulum aktif edildi)*  
   *Ne olur?* Uygulamayı telefona paketleyen yardımcı araçların sürümleri kilitli olmadığı için bir gün dışarıda çıkan yeni bir güncelleme derlemeyi habersiz bozabilir. Sürümleri sabitlemek her zaman aynı güvenli sonucu verir ve derlemeyi de hızlandırır.
 
 - [x] **`M-14` · Kayıtlar çoğaldıkça uygulamanın aynı hızda kalmasını sağla** *(aktif sekme çizimi + gereksiz tema/dil DOM tarama koruması tamamlandı)*  
@@ -90,7 +90,7 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
 - [x] **`M-15` · Kullanılmayan eski kodları temizle ve otomatik kontrol ekle** *(ölü kod temizliği + `npm test` tamamlandı)*  
   *Ne olur?* İlk sürümden kalma artık kullanılmayan örnek metinler temizlenir. Ayrıca Antigravity'nin her değişiklikten sonra 1 saniyede çalıştırabileceği ufak bir otomatik kontrol eklenirse, yeni bir şey eklerken bütçe hesaplarının veya 8 dilin bozulmadığı anında anlaşılır.
 
-- [ ] **`M-16` · Büyük dosyaları kademeli olarak düzenli parçalara ayır (Temiz Kod & SOLID)**  
+- [x] **`M-16` · Büyük dosyaları kademeli olarak düzenli parçalara ayır (Temiz Kod & SOLID)** *(pencereler, veri kaydı/koruması ve açılış ses motoru ayrı düzenli dosyalara ayrıldı; arka plan kilidi ve bozuk yedek koruması güçlendirildi)*  
   *Ne olur?* Ana dosyalar oldukça büyüdü. İleride yeni özellikler eklerken Antigravity'nin hata yapmaması ve uygulamanın kolay gelişmesi için hesaplama, veri kaydı, pencere yönetimi ve ekran çizimi gibi kısımlar zamanla düzenli, küçük parçalara ayrılabilir.
 
 - [x] **`M-17` · "NokoNotes Plus" (Premium) için temiz özellik kapısı altyapısı kur** *(v2.2.0'da tamamlandı)*  

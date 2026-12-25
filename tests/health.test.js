@@ -56,12 +56,20 @@ function loadScripts(fileNames, extraGlobals = {}) {
 }
 
 // 1. Sözdizimi ve paketleme bütünlüğü
-test("Tüm kök JS dosyaları sözdizimi açısından geçerli ve prepare-web/sw ile tutarlı", () => {
+test("Tüm kök ve script JS dosyaları sözdizimi açısından geçerli ve prepare-web/sw ile tutarlı", () => {
   const html = readRoot("index.html");
   const scriptFiles = [...html.matchAll(/<script\s+src="([^"]+\.js)"\s*><\/script>/g)].map((m) => m[1]);
-  assert.ok(scriptFiles.length >= 9, "index.html içinde en az 9 script beklenir");
+  assert.ok(scriptFiles.length >= 12, "index.html içinde en az 12 script beklenir");
 
-  const allJs = [...new Set([...scriptFiles, "sw.js"])];
+  const allJs = [
+    ...new Set([
+      ...scriptFiles,
+      "sw.js",
+      "scripts/prepare-web.js",
+      "scripts/sync-version.js",
+      "scripts/configure-android-release.js",
+    ]),
+  ];
   for (const f of allJs) {
     assert.doesNotThrow(() => new vm.Script(readRoot(f), { filename: f }), `${f} sözdizimi hatası`);
   }
@@ -74,20 +82,13 @@ test("Tüm kök JS dosyaları sözdizimi açısından geçerli ve prepare-web/sw
   }
 });
 
-// 2. Sürüm senkronizasyonu
-test("Sürüm numarası package.json, app.js, sw.js ve index.html arasında tutarlı", () => {
+// 2. Sürüm senkronizasyonu (M-12)
+test("Sürüm numarası package.json, app.js, sw.js, index.html ve sync-version arasında tutarlı", () => {
+  const { syncVersions } = require("../scripts/sync-version");
   const pkg = JSON.parse(readRoot("package.json"));
-  const appJs = readRoot("app.js");
-  const swJs = readRoot("sw.js");
-  const html = readRoot("index.html");
-
-  const appVer = appJs.match(/APP_VERSION\s*=\s*"([^"]+)"/)?.[1];
-  const swVer = swJs.match(/CACHE_NAME\s*=\s*"nokonotes-v([^"]+)"/)?.[1];
-  const htmlVer = html.match(/id="app-version-footer"[^>]*>[^<]*v([0-9]+\.[0-9]+\.[0-9]+)/)?.[1];
-
-  assert.equal(appVer, pkg.version, "app.js APP_VERSION uyumsuz");
-  assert.equal(swVer, pkg.version, "sw.js CACHE_NAME uyumsuz");
-  assert.equal(htmlVer, pkg.version, "index.html footer sürümü uyumsuz");
+  const res = syncVersions({ checkOnly: true, silent: true });
+  assert.equal(res.version, pkg.version);
+  assert.equal(res.versionCode, pkg.versionCode);
 });
 
 // 3. 8 dil i18n eşitliği ve HTML anahtar kontrolü
@@ -274,4 +275,203 @@ test("temaKoyuMu ve entitlements limit kuralları tutarlı çalışır", () => {
   const css = readRoot("style.css");
   assert.equal(css.includes('[data-theme="nightsky"]'), false, "style.css içinde data-theme=nightsky tekrarı olmamalı");
   assert.ok(css.includes('[data-dark="true"]'), "style.css içinde [data-dark=true] kuralı bulunmalı");
+});
+
+// 9. Dialog çakışma (re-entrancy) koruması ve OCP modal kapatıcı kapsamı (Katman 1 & Katman 3)
+test("dialogs.js üst üste açılan dialoglarda askıda Promise bırakmaz ve tüm HTML modalları kayıtlıdır", async () => {
+  const makeEl = (hidden = true) => ({
+    hidden,
+    textContent: "",
+    innerHTML: "",
+    value: "",
+    type: "text",
+    step: "",
+    inputMode: "text",
+    children: [],
+    focus() {},
+    select() {},
+    appendChild(c) { this.children.push(c); },
+    addEventListener() {},
+    querySelector() { return null; },
+  });
+
+  const elements = {
+    "dialog-modal": makeEl(true),
+    "dialog-title": makeEl(false),
+    "dialog-message": makeEl(true),
+    "dialog-input": makeEl(true),
+    "dialog-cancel-btn": makeEl(false),
+    "dialog-ok-btn": makeEl(false),
+    "dialog-standard-actions": makeEl(false),
+    "dialog-choice-actions": makeEl(true),
+    "note-modal": makeEl(true),
+  };
+
+  const mockDocument = {
+    getElementById: (id) => elements[id] || null,
+    createElement: () => makeEl(false),
+    querySelector: () => null,
+    addEventListener() {},
+  };
+
+  const ctx = loadScripts(["dialogs.js"], {
+    APP_BRAND_NAME: "NokoNotes",
+    document: mockDocument,
+  });
+
+  // 1. dialog (prompt) açıkken 2. dialog (confirm) açılırsa 1. Promise null ile çözülmeli
+  const p1 = ctx.pastelPrompt({ title: "İlk", defaultValue: "abc" });
+  const p2 = ctx.pastelConfirm({ title: "İkinci", message: "Emin misin?" });
+  assert.equal(await p1, null, "Önceki prompt dialogu null ile temiz kapanmalı");
+  assert.equal(ctx.acikModaliKapat(), true, "Açık confirm dialogu Escape/Back ile kapanmalı");
+  assert.equal(await p2, false, "Kapanan confirm dialogu false dönmeli");
+
+  // OCP modal kapatıcı testi
+  let kapandi = false;
+  ctx.modalKapaticiKaydet("note-modal", () => {
+    kapandi = true;
+    elements["note-modal"].hidden = true;
+  });
+  elements["note-modal"].hidden = false;
+  assert.equal(ctx.acikModaliKapat(), true);
+  assert.equal(kapandi, true);
+
+  // index.html içindeki tüm .modal-backdrop pencerelerinin tamamı kayıtlı veya dialog-modal olmalı
+  const html = readRoot("index.html");
+  const appJs = readRoot("app.js");
+  const modalIds = [...html.matchAll(/<div\s+id="([^"]+)"\s+class="modal-backdrop"/g)].map((m) => m[1]);
+  assert.equal(modalIds.length, 15, "index.html içinde 15 modal-backdrop beklenir");
+  for (const id of modalIds) {
+    if (id === "dialog-modal") continue;
+    assert.ok(
+      appJs.includes(`modalKapaticiKaydet("${id}"`),
+      `${id} app.js içinde modalKapaticiKaydet ile kayıtlı olmalı`
+    );
+  }
+});
+
+// 10. Bozuk yedek / şema temizliği ve beforeunload event koruması (Katman 1 & storage.js)
+test("veriyiNormalizeEt ve butceVerisiniDogrula bozuk veriyi NaN üretmeden temizler", () => {
+  const ctx = loadScripts(["i18n.js", "themes.js", "shopping-smart.js", "budget.js", "storage.js"], {
+    aktifDil: () => "tr",
+    aktifLocale: () => "tr-TR",
+    aktifParaBirimi: () => ({ code: "TRY", symbol: "₺" }),
+  });
+
+  const bozuk = {
+    todos: [
+      null,
+      "bozuk",
+      { text: "Tarihsiz", date: "gecersiz-tarih", remindBefore: "", color: "neon" },
+      { id: "t-1", text: "Geçerli", date: "2026-12-25", done: 1 },
+    ],
+    notes: [null, 42, { title: "Not", body: "İçerik", color: "mor", pinned: "evet" }],
+    shoppingLists: [null, "bozuk"],
+    shopping: [null, { name: "Süt", qtyVal: "", listId: "olmayan" }],
+    budget: {
+      months: {
+        "2026-12": { limit: "abc", cardPaid: -10, savedOut: NaN },
+        "bozuk-ay": { limit: 999 },
+      },
+      transactions: [
+        null,
+        { monthKey: "2026-12", type: "expense", amount: "abc" },
+        { monthKey: "2026-12", type: "expense", amount: "" },
+        { monthKey: "2026-12", type: "expense", amount: null },
+        { monthKey: "2026-12", type: "expense", amount: -50 },
+        { monthKey: "gecersiz", type: "income", amount: 500 },
+        { monthKey: "2026-12", type: "income", amount: 5000, category: "salary" },
+        { monthKey: "2026-12", type: "expense", amount: 1200, category: "market", payment: "card" },
+      ],
+      savings: [null, { label: "Altın", amount: "xyz" }],
+      customCategories: [
+        null,
+        { id: "bad", type: "unknown" },
+        { id: "coffee", presetKey: "coffee", type: "expense", icon: "☕", color: "#9c6644", custom: true },
+      ],
+    },
+    settings: { language: "tr", theme: "olmayan-tema" },
+  };
+
+  const temiz = ctx.veriyiNormalizeEt(bozuk);
+  assert.equal(temiz.todos.length, 2);
+  assert.equal(temiz.todos[0].date, undefined);
+  assert.equal(temiz.todos[0].remindBefore, null);
+  assert.equal(temiz.todos[0].color, "");
+  assert.equal(temiz.todos[1].date, "2026-12-25");
+  assert.equal(temiz.todos[1].done, true);
+
+  assert.equal(temiz.notes.length, 1);
+  assert.equal(temiz.notes[0].color, "yellow");
+  assert.equal(temiz.notes[0].pinned, true);
+
+  assert.equal(temiz.shoppingLists.length, 3);
+  assert.equal(temiz.shopping.length, 1);
+  assert.equal(temiz.shopping[0].qtyVal, undefined);
+  assert.equal(temiz.shopping[0].listId, temiz.shoppingLists[0].id);
+
+  assert.equal(temiz.budget.months["bozuk-ay"], undefined);
+  assert.deepEqual(
+    { ...temiz.budget.months["2026-12"] },
+    { limit: 0, cardPaid: 0, savedOut: 0 }
+  );
+  assert.equal(temiz.budget.transactions.length, 2);
+  assert.equal(temiz.budget.savings.length, 1);
+  assert.equal(temiz.budget.savings[0].amount, 0);
+  assert.equal(temiz.budget.customCategories.length, 1);
+  assert.equal("name" in temiz.budget.customCategories[0], false, "presetKey kategorisine boş name eklenmemeli");
+
+  // Temizlenen bütçe ile hesaplaAyOzeti sıfır NaN üretmeli
+  ctx.state = { data: temiz };
+  const ozet = ctx.hesaplaAyOzeti("2026-12");
+  assert.equal(ozet.totalIncome, 5000);
+  assert.equal(ozet.totalExpense, 1200);
+  assert.equal(Number.isFinite(ozet.remainingBalance), true);
+
+  // beforeunload Event benzeri bir nesne yanlışlıkla verileriKaydet'e geçse bile state.data korunmalı
+  ctx.verileriKaydet({ isTrusted: true });
+  const saklanan = JSON.parse(ctx.localStorage.getItem("listele_beni_veriler_v1"));
+  assert.equal(Array.isArray(saklanan.todos), true);
+  assert.equal(saklanan.todos.length, 2);
+});
+
+// 11. CI/CD güvenlik, paket kilidi ve ortak asset scripti kuralları (M-06, M-11, M-13)
+test("CI workflow dosyalari, package-lock.json ve setup-android-assets.sh guvenlik kurallarina uyar", () => {
+  const pkg = JSON.parse(readRoot("package.json"));
+  const lockRaw = readRoot("package-lock.json");
+  const lock = JSON.parse(lockRaw);
+  assert.equal(lock.version, pkg.version, "package-lock.json sürümü package.json ile uyumlu olmalı");
+
+  const setupSh = readRoot("scripts/setup-android-assets.sh");
+  assert.equal(setupSh.includes("\r"), false, "setup-android-assets.sh LF satir sonu kullanmali");
+  const capSyncCount = (setupSh.match(/npx cap sync android/g) || []).length;
+  assert.equal(capSyncCount, 1, "setup-android-assets.sh icinde cap sync yalnizca 1 kez cagrilmali");
+
+  const apkYml = readRoot(".github/workflows/build-android-apk.yml");
+  const relYml = readRoot(".github/workflows/build-android-release.yml");
+
+  for (const [name, yml] of [["apk", apkYml], ["release", relYml]]) {
+    assert.ok(yml.includes("permissions:\n  contents: read") || yml.includes("permissions:\r\n  contents: read"), `${name}: contents: read izni eksik`);
+    assert.ok(yml.includes("timeout-minutes:"), `${name}: timeout-minutes eksik`);
+    assert.ok(yml.includes("npm ci"), `${name}: npm ci kullanilmali`);
+    assert.equal(yml.includes("npm install"), false, `${name}: npm install yerine npm ci kullanilmali`);
+    assert.ok(yml.includes("npm test"), `${name}: derleme oncesi npm test eksik`);
+    assert.ok(yml.includes("bash scripts/setup-android-assets.sh"), `${name}: ortak setup-android-assets.sh eksik`);
+
+    // Hiçbir secret satırı doğrudan shell komutuna gömülmemeli (yalnızca env: ataması olmalı)
+    const secretLines = yml.split(/\r?\n/).filter((line) => line.includes("${{ secrets."));
+    assert.ok(secretLines.length > 0);
+    for (const line of secretLines) {
+      assert.match(line, /^\s+[A-Z0-9_]+:\s*\$\{\{\s*secrets\.[A-Z0-9_]+\s*\}\}\s*$/, `${name}: secret dogrudan run satirina gomulemez -> ${line}`);
+    }
+  }
+
+  assert.ok(apkYml.includes("paths-ignore:"), "apk workflow paths-ignore eksik");
+  assert.ok(apkYml.includes("cancel-in-progress: true"), "apk workflow concurrency eksik");
+
+  for (const key of ["KEYSTORE_BASE64", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"]) {
+    assert.ok(relYml.includes(`"${key}"`) || relYml.includes(`\${${key}:-}`), `release workflow ${key} kontrolu eksik`);
+  }
+  assert.ok(relYml.includes("trap 'rm -f"), "release workflow keystore trap temizligi eksik");
+  assert.ok(relYml.includes("jarsigner -verify"), "release workflow jarsigner imza dogrulamasi eksik");
 });

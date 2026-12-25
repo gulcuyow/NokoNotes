@@ -6,6 +6,8 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/*.test.js",
+    "version:sync": "node scripts/sync-version.js",
+    "version:check": "node scripts/sync-version.js --check",
     "prepare:web": "node scripts/prepare-web.js",
     "configure:android": "node scripts/configure-android-release.js"
   },

@@ -19,17 +19,17 @@ Bu dosya, [README.md](README.md) içindeki mentor önerilerinin teknik karşıl�
 | `M-03` | 🔴 Öncelik 1 | Android geri tuşu modal kapatma & bütçe geri dönüşü | `app.js`, `index.html` | `[x]` Tamamlandı |
 | `M-04` | 🔴 Öncelik 1 | Taksitli işlem silmede 3 seçenekli güvenli diyalog | `budget.js`, `app.js`, `index.html`, `i18n.js` | `[x]` Tamamlandı |
 | `M-05` | 🔴 Öncelik 1 | Yedekten geri yüklemede önce bellek içi doğrulama | `app.js` | `[x]` Tamamlandı |
-| `M-06` | 🔴 Öncelik 1 | Release AAB workflow güvenliği, secret kontrolü ve imza doğrulaması | `.github/workflows/build-android-release.yml`, `scripts/configure-android-release.js` | `[ ]` Açık |
+| `M-06` | 🔴 Öncelik 1 | Release AAB workflow güvenliği, secret kontrolü ve imza doğrulaması | `.github/workflows/build-android-release.yml`, `scripts/configure-android-release.js` | `[x]` Tamamlandı |
 | `M-07` | 🟡 Öncelik 2 | `detectShoppingCategory` locale küçük harf düzeltmesi | `shopping-smart.js` | `[x]` Tamamlandı |
 | `M-08` | 🟡 Öncelik 2 | `herhangiBirModalAcikMi()` içine `shoppingEditModal` (genel seçici) | `app.js` | `[x]` Tamamlandı |
 | `M-09` | 🟡 Öncelik 2 | Bütçe kenar durumları (devir, farklı ay bildirimi, maxlength) | `budget.js`, `index.html`, `i18n.js` | `[x]` Tamamlandı |
 | `M-10` | 🟡 Öncelik 2 | 1.49 MB `icon-only.png` yerine hafif favicon/web ikonu | `index.html`, `scripts/prepare-web.js`, `sw.js` | `[x]` Tamamlandı |
-| `M-11` | 🟡 Öncelik 2 | CI hızlandırma, dakika tasarrufu, DRY ortak kurulum & kalite kapısı | `.github/workflows/*.yml`, `scripts/` | `[ ]` Açık |
-| `M-12` | 🟢 Öncelik 3 | Tek kaynaktan (`package.json`) sürüm senkronizasyonu | `scripts/`, `package.json`, `app.js`, `sw.js`, `index.html` | `[ ]` Açık |
-| `M-13` | 🟢 Öncelik 3 | `package-lock.json` commit + CI'da `npm ci` ve npm cache | `package-lock.json`, `.github/workflows/*.yml` | `[ ]` Açık |
+| `M-11` | 🟡 Öncelik 2 | CI hızlandırma, dakika tasarrufu, DRY ortak kurulum & kalite kapısı | `.github/workflows/*.yml`, `scripts/setup-android-assets.sh` | `[x]` Tamamlandı |
+| `M-12` | 🟢 Öncelik 3 | Tek kaynaktan (`package.json`) sürüm senkronizasyonu | `scripts/sync-version.js`, `package.json`, `app.js`, `sw.js`, `index.html` | `[x]` Tamamlandı |
+| `M-13` | 🟢 Öncelik 3 | `package-lock.json` commit + CI'da `npm ci` ve npm cache | `package-lock.json`, `.github/workflows/*.yml` | `[x]` Tamamlandı |
 | `M-14` | 🟢 Öncelik 3 | `ekraniGuncelle()` hedefli/kısmi yeniden çizim | `app.js`, `budget.js` | `[x]` Tamamlandı |
 | `M-15` | 🟢 Öncelik 3 | Ölü kod temizliği + sıfır bağımlılıklı `node --test` kontrolü | `i18n.js`, `tests/` | `[x]` Tamamlandı |
-| `M-16` | 🟢 Öncelik 3 | Kademeli Clean Code & SOLID mimari sadeleştirme | `app.js`, `budget.js`, `index.html`, `scripts/prepare-web.js`, `sw.js` | `[ ]` Açık |
+| `M-16` | 🟢 Öncelik 3 | Kademeli Clean Code & SOLID mimari sadeleştirme (`dialogs.js`, `storage.js`, `splash-audio.js`) | `dialogs.js`, `storage.js`, `splash-audio.js`, `app.js`, `budget.js`, `index.html`, `scripts/prepare-web.js`, `sw.js` | `[x]` Tamamlandı |
 | `M-17` | 🟢 Öncelik 3 | "NokoNotes Plus" özellik kapısı (`FEATURE_CATALOG` + `BillingAdapter` — SOLID) | yeni `entitlements.js`, `index.html`, `i18n.js`, `scripts/prepare-web.js`, `sw.js` | `[x]` Tamamlandı |
 
 ---
@@ -209,16 +209,22 @@ Değişikliği bitirmeden önce kendine şu 5 soruyu sor:
 
 ## Hızlı Doğrulama Komutları (Değişiklik Sonrası)
 
+### 0. Tek Komutlu Tam Sağlık ve Sürüm Kontrolü (Önerilen)
+
+```bash
+npm test && npm run version:check
+```
+
 ### 1. JavaScript Sözdizimi Kontrolü
 
 **Windows PowerShell:**
 ```powershell
-foreach ($f in 'i18n.js','themes.js','entitlements.js','budget-lock.js','reminders.js','shopping-smart.js','budget.js','reorder.js','app.js','sw.js') { node --check $f; if ($LASTEXITCODE -ne 0) { exit 1 } }; Write-Output "JS syntax: OK"
+foreach ($f in 'i18n.js','themes.js','entitlements.js','budget-lock.js','dialogs.js','reminders.js','shopping-smart.js','budget.js','storage.js','reorder.js','splash-audio.js','app.js','sw.js') { node --check $f; if ($LASTEXITCODE -ne 0) { exit 1 } }; Write-Output "JS syntax: OK"
 ```
 
 **macOS / Linux (Bash):**
 ```bash
-for f in i18n.js themes.js entitlements.js budget-lock.js reminders.js shopping-smart.js budget.js reorder.js app.js sw.js; do node --check "$f" || exit 1; done && echo "JS syntax: OK"
+for f in i18n.js themes.js entitlements.js budget-lock.js dialogs.js reminders.js shopping-smart.js budget.js storage.js reorder.js splash-audio.js app.js sw.js; do node --check "$f" || exit 1; done && echo "JS syntax: OK"
 ```
 
 ### 2. 8 Dil `i18n` Anahtar Eşitliği Kontrolü
