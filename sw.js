@@ -1,4 +1,4 @@
-const CACHE_NAME = "nokonotes-v2.3.0";
+const CACHE_NAME = "nokonotes-v2.4.0";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -16,7 +16,6 @@ const APP_ASSETS = [
   "./assets/apple-touch-icon.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
-  "./assets/icon-only.png",
 ];
 
 self.addEventListener("install", (event) => {

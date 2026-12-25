@@ -31,11 +31,11 @@ for (const file of WEB_FILES) {
   fs.copyFileSync(src, dest);
 }
 
-// Favicon / uygulama simgesi varsa www/assets altina da kopyala
-const iconSrc = path.join(ROOT, 'assets', 'icon-only.png');
+// Hafif favicon / uygulama simgesi varsa www/assets altina da kopyala (M-10)
+const iconSrc = path.join(ROOT, 'assets', 'icon-192.png');
 if (fs.existsSync(iconSrc)) {
   fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-  fs.copyFileSync(iconSrc, path.join(OUT, 'assets', 'icon-only.png'));
+  fs.copyFileSync(iconSrc, path.join(OUT, 'assets', 'icon-192.png'));
 }
 
 console.log(`www/ hazirlandi (${WEB_FILES.length} dosya + simge kopyalandi).`);

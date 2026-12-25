@@ -5,6 +5,13 @@
   "bundledWebRuntime": false,
   "android": {
     "backgroundColor": "#f6f2ea",
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_nokonotes",
+      "iconColor": "#47624f"
+    }
   }
 }

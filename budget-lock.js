@@ -1,10 +1,13 @@
-// NokoNotes — Bütçe Kilidi Modülü (4 Haneli PIN + Parmak İzi / Yüz Tanıma)
-// Güvenli yerel özetleme (PIN düz metin saklanmaz) + iPhone Face ID / Android Parmak İzi desteği
+// NokoNotes — Bütçe Kilidi Modülü (4 Haneli PIN + 2 Kademeli Kurtarma + 5 Yanlışta 30 sn Bekleme)
+// Tüm telefonlarda %100 aynı ve sorunsuz çalışan yerel güvenlik katmanı (PIN ve kurtarma cevabı düz metin saklanmaz).
+
+const PIN_ATTEMPT_KEY = "nokonotes_pin_guard_v1";
+const PIN_MAX_TRIES = 5;
+const PIN_COOLDOWN_MS = 30 * 1000;
 
 let budgetUnlockedThisSession = false;
 
-async function pinOzetle(pinStr) {
-  const tuzlu = `nokonotes-pin-v1::${String(pinStr)}`;
+async function _metinOzetle(tuzlu) {
   try {
     if (window.crypto?.subtle) {
       const buf = new TextEncoder().encode(tuzlu);
@@ -15,7 +18,7 @@ async function pinOzetle(pinStr) {
     }
   } catch (_) {}
 
-  // Dosya:// veya eski ortamlarda güvenli yedek özet
+  // Dosya:// veya eski ortamlarda kararlı yedek özet
   let h1 = 0xdeadbeef ^ tuzlu.length;
   let h2 = 0x41c6ce57 ^ tuzlu.length;
   for (let i = 0; i < tuzlu.length; i++) {
@@ -28,77 +31,59 @@ async function pinOzetle(pinStr) {
   return `fb-${(h2 >>> 0).toString(16)}-${(h1 >>> 0).toString(16)}`;
 }
 
-async function biyometrikDestekliMi() {
+async function pinOzetle(pinStr) {
+  return _metinOzetle(`nokonotes-pin-v1::${String(pinStr)}`);
+}
+
+async function kurtarmaOzetle(cevapStr) {
+  const temiz = String(cevapStr || "").trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
+  if (!temiz) return "";
+  return _metinOzetle(`nokonotes-recovery-v1::${temiz}`);
+}
+
+function _guardOku() {
   try {
-    if (
-      typeof window.PublicKeyCredential !== "function" ||
-      !window.isSecureContext
-    ) {
-      return false;
-    }
-    return await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    const raw = localStorage.getItem(PIN_ATTEMPT_KEY);
+    if (!raw) return { tries: 0, lockedUntil: 0 };
+    const parsed = JSON.parse(raw);
+    return {
+      tries: Number(parsed?.tries) || 0,
+      lockedUntil: Number(parsed?.lockedUntil) || 0,
+    };
   } catch (_) {
-    return false;
+    return { tries: 0, lockedUntil: 0 };
   }
 }
 
-function _bytesToB64(bytes) {
-  let bin = "";
-  bytes.forEach((b) => { bin += String.fromCharCode(b); });
-  return btoa(bin);
-}
-
-function _b64ToBytes(b64) {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
-
-async function biyometrikKaydet() {
-  if (!(await biyometrikDestekliMi())) return null;
+function _guardYaz(data) {
   try {
-    const challenge = new Uint8Array(32);
-    window.crypto.getRandomValues(challenge);
-    const userId = new Uint8Array(16);
-    window.crypto.getRandomValues(userId);
-    const cred = await navigator.credentials.create({
-      publicKey: {
-        challenge,
-        rp: { name: "NokoNotes" },
-        user: { id: userId, name: "nokonotes-budget", displayName: "NokoNotes" },
-        pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
-        authenticatorSelection: {
-          authenticatorAttachment: "platform",
-          userVerification: "required",
-        },
-        timeout: 45000,
-      },
-    });
-    if (!cred?.rawId) return null;
-    return _bytesToB64(new Uint8Array(cred.rawId));
-  } catch (_) {
-    return null;
-  }
+    localStorage.setItem(PIN_ATTEMPT_KEY, JSON.stringify(data));
+  } catch (_) {}
 }
 
-async function biyometrikDogrula(credentialIdB64) {
-  if (!credentialIdB64 || !(await biyometrikDestekliMi())) return false;
-  try {
-    const challenge = new Uint8Array(32);
-    window.crypto.getRandomValues(challenge);
-    const assertion = await navigator.credentials.get({
-      publicKey: {
-        challenge,
-        allowCredentials: [{ id: _b64ToBytes(credentialIdB64), type: "public-key" }],
-        userVerification: "required",
-        timeout: 45000,
-      },
-    });
-    return Boolean(assertion);
-  } catch (_) {
-    return false;
+function pinKilitBeklemeSaniyesi() {
+  const g = _guardOku();
+  const kalanMs = g.lockedUntil - Date.now();
+  if (kalanMs <= 0) return 0;
+  return Math.ceil(kalanMs / 1000);
+}
+
+function pinHataliDenemeKaydet() {
+  const g = _guardOku();
+  const simdi = Date.now();
+  const yeniDeneme = g.lockedUntil > simdi ? g.tries : g.tries + 1;
+  if (yeniDeneme >= PIN_MAX_TRIES) {
+    _guardYaz({ tries: 0, lockedUntil: simdi + PIN_COOLDOWN_MS });
+    return { locked: true, seconds: Math.ceil(PIN_COOLDOWN_MS / 1000), remainingTries: 0 };
   }
+  _guardYaz({ tries: yeniDeneme, lockedUntil: 0 });
+  return { locked: false, seconds: 0, remainingTries: PIN_MAX_TRIES - yeniDeneme };
+}
+
+function pinDenemeleriSifirla() {
+  try {
+    localStorage.removeItem(PIN_ATTEMPT_KEY);
+  } catch (_) {}
 }
 
 function butceKilitliMi(settings) {
@@ -108,6 +93,7 @@ function butceKilitliMi(settings) {
 
 function butceKilidiniAc() {
   budgetUnlockedThisSession = true;
+  pinDenemeleriSifirla();
 }
 
 function butceyiTekrarKilitle() {

@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#f6f2ea" id="meta-theme-color" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="assets/icon-only.png" />
+  <link rel="icon" type="image/png" href="assets/icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <title>NokoNotes — Not, Liste ve Bütçe</title>
 
@@ -132,18 +132,28 @@
             <ul id="todo-today-list" class="item-list today-drawer-list"></ul>
           </div>
 
-          <form id="todo-form" class="composer-card composer-todo">
-            <input
-              type="text"
-              id="todo-input"
-              class="text-input"
-              data-i18n-placeholder="todo.placeholder"
-              maxlength="140"
-              autocomplete="off"
-              enterkeyhint="send"
-              required
-            />
-            <button type="submit" class="btn-primary btn-todo" data-i18n="todo.addBtn">Ekle</button>
+          <form id="todo-form" class="composer-card composer-todo composer-todo-stack">
+            <div class="composer-todo-main">
+              <input
+                type="text"
+                id="todo-input"
+                class="text-input"
+                data-i18n-placeholder="todo.placeholder"
+                maxlength="140"
+                autocomplete="off"
+                enterkeyhint="send"
+                required
+              />
+              <button type="submit" class="btn-primary btn-todo" data-i18n="todo.addBtn">Ekle</button>
+            </div>
+            <div class="todo-color-picker" id="todo-composer-colors" role="group">
+              <button type="button" class="todo-color-dot dot-none is-selected" data-todo-color="" aria-label="None" title="Renksiz">○</button>
+              <button type="button" class="todo-color-dot dot-yellow" data-todo-color="yellow" aria-label="Yellow"></button>
+              <button type="button" class="todo-color-dot dot-mint" data-todo-color="mint" aria-label="Mint"></button>
+              <button type="button" class="todo-color-dot dot-blue" data-todo-color="blue" aria-label="Blue"></button>
+              <button type="button" class="todo-color-dot dot-peach" data-todo-color="peach" aria-label="Peach"></button>
+              <button type="button" class="todo-color-dot dot-lilac" data-todo-color="lilac" aria-label="Lilac"></button>
+            </div>
           </form>
 
           <div class="toolbar-row">
@@ -155,6 +165,16 @@
             <button type="button" id="todo-clear-done" class="btn-text" data-i18n="todo.clearDone" hidden>
               Bitenleri temizle
             </button>
+          </div>
+
+          <!-- Yapılacaklar için tek tıkla post-it renk filtresi -->
+          <div class="note-color-filters todo-color-filters" id="todo-color-filters" role="group">
+            <button type="button" class="color-filter-all is-active" data-todo-color-filter="all" data-i18n="todo.filterAllColors">Tümü</button>
+            <button type="button" class="color-filter-dot dot-yellow" data-todo-color-filter="yellow" aria-label="Yellow"></button>
+            <button type="button" class="color-filter-dot dot-mint" data-todo-color-filter="mint" aria-label="Mint"></button>
+            <button type="button" class="color-filter-dot dot-blue" data-todo-color-filter="blue" aria-label="Blue"></button>
+            <button type="button" class="color-filter-dot dot-peach" data-todo-color-filter="peach" aria-label="Peach"></button>
+            <button type="button" class="color-filter-dot dot-lilac" data-todo-color-filter="lilac" aria-label="Lilac"></button>
           </div>
 
           <ul id="todo-list" class="item-list"></ul>
@@ -311,7 +331,7 @@
 
       <!-- 4. SEKME: BÜTÇE, TAKSİT VE BİRİKİM -->
       <section id="panel-budget" class="tab-panel" data-panel="budget" hidden>
-        <!-- BÜTÇE KİLİT EKRANI (4 Haneli PIN + Parmak İzi / Yüz Tanıma) -->
+        <!-- BÜTÇE KİLİT EKRANI (4 Haneli PIN + 2 Kademeli Kurtarma) -->
         <div id="budget-lock-screen" class="budget-lock-screen" hidden>
           <div class="budget-lock-card">
             <div class="budget-lock-icon" aria-hidden="true">🔒</div>
@@ -331,12 +351,12 @@
               <button type="button" class="pin-key" data-pin-key="7">7</button>
               <button type="button" class="pin-key" data-pin-key="8">8</button>
               <button type="button" class="pin-key" data-pin-key="9">9</button>
-              <button type="button" class="pin-key pin-key-bio" id="budget-bio-unlock-btn" hidden aria-label="Biometric">👆</button>
+              <span class="pin-key-spacer" aria-hidden="true"></span>
               <button type="button" class="pin-key" data-pin-key="0">0</button>
               <button type="button" class="pin-key pin-key-back" data-pin-key="back" aria-label="Delete">⌫</button>
             </div>
-            <button type="button" id="budget-bio-text-btn" class="btn-secondary bio-text-btn" data-i18n="budgetLock.bioBtn" hidden>
-              👆 Parmak İzi / Yüz Tanıma
+            <button type="button" id="budget-forgot-pin-btn" class="btn-text forgot-pin-btn" data-i18n="budgetLock.forgotPinBtn">
+              Şifremi unuttum
             </button>
           </div>
         </div>
@@ -416,6 +436,7 @@
                   <button type="button" id="pay-card-btn" class="pay-card-btn" data-i18n="budget.payCardBtn" hidden>Kartı Öde</button>
                   <button type="button" id="reset-card-paid-btn" class="btn-text mini-reset-btn" data-i18n="budget.resetCardPaidBtn" hidden>Sıfırla</button>
                 </div>
+                <span id="card-total-sub" class="wallet-sub" hidden></span>
               </div>
             </div>
 
@@ -595,7 +616,7 @@
           </div>
 
           <!-- NokoNotes Plus & Bütçe Kilidi -->
-          <div class="settings-card">
+          <div class="settings-card" id="budget-lock-settings-card">
             <div class="settings-title-row">
               <h2 class="settings-title" data-i18n="budgetLock.sectionTitle">🔒 Bütçe Kilidi</h2>
               <span class="tier-badge tier-plus" data-i18n="profile.tierPlus">✨ Plus</span>
@@ -612,13 +633,6 @@
                 Kilidi Kapat
               </button>
             </div>
-            <label class="toggle-row bio-pref-row" id="bio-toggle-row" for="budget-bio-toggle" hidden>
-              <div class="toggle-text">
-                <strong data-i18n="budgetLock.bioLabel">Parmak izi / Yüz tanıma ile aç</strong>
-              </div>
-              <input type="checkbox" id="budget-bio-toggle" class="toggle-input" />
-              <span class="toggle-slider" aria-hidden="true"></span>
-            </label>
             <button type="button" id="open-plus-modal-btn" class="backup-btn plus-manage-btn" data-i18n="plus.manageBtn">
               ✨ Plus Özelliklerini Gör
             </button>
@@ -1070,8 +1084,9 @@
       <p class="plus-modal-subtitle" data-i18n="plus.subtitle"></p>
       <ul class="plus-feature-list">
         <li data-i18n="plus.featThemes">🎨 35+ Özel & Dünya Ülkeleri Teması</li>
-        <li data-i18n="plus.featLock">🔒 Bütçe Kilidi (PIN + Parmak İzi / Yüz Tanıma)</li>
+        <li data-i18n="plus.featLock">🔒 Bütçe Kilidi (4 Haneli PIN + Kurtarma)</li>
         <li data-i18n="plus.featReminders">🔔 Takvim Saat, Tekrar & Telefon Bildirimleri</li>
+        <li data-i18n="plus.featLists">🛒 Sınırsız Özel Alışveriş Listesi (Ücretsiz 3 Liste)</li>
       </ul>
       <div class="plus-modal-actions">
         <button type="button" id="plus-preview-theme-btn" class="btn-secondary dialog-choice-btn" data-i18n="plus.preview10sBtn" hidden>
@@ -1085,31 +1100,93 @@
     </div>
   </div>
 
-  <!-- ==================== 4 HANELİ PIN AYARLAMA / DEĞİŞTİRME PENCERESİ ==================== -->
+  <!-- ==================== 4 HANELİ PIN AYARLAMA / KURTARMA PENCERESİ ==================== -->
   <div id="pin-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
     <div class="modal-card modal-card-neutral pin-modal-card">
       <div class="modal-header">
         <h2 id="pin-modal-title">PIN</h2>
         <button type="button" id="close-pin-modal" class="icon-btn" aria-label="Close">✕</button>
       </div>
-      <div class="pin-dots" id="pin-modal-dots" aria-hidden="true">
-        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      <div id="pin-setup-notice" class="pin-setup-notice" data-i18n="budgetLock.setupNotice" hidden></div>
+      <div id="pin-step-keypad-wrap">
+        <div class="pin-dots" id="pin-modal-dots" aria-hidden="true">
+          <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+        </div>
+        <p id="pin-modal-error" class="pin-error-msg" hidden></p>
+        <div class="pin-keypad" id="pin-modal-keypad">
+          <button type="button" class="pin-key" data-pin-key="1">1</button>
+          <button type="button" class="pin-key" data-pin-key="2">2</button>
+          <button type="button" class="pin-key" data-pin-key="3">3</button>
+          <button type="button" class="pin-key" data-pin-key="4">4</button>
+          <button type="button" class="pin-key" data-pin-key="5">5</button>
+          <button type="button" class="pin-key" data-pin-key="6">6</button>
+          <button type="button" class="pin-key" data-pin-key="7">7</button>
+          <button type="button" class="pin-key" data-pin-key="8">8</button>
+          <button type="button" class="pin-key" data-pin-key="9">9</button>
+          <span class="pin-key-spacer" aria-hidden="true"></span>
+          <button type="button" class="pin-key" data-pin-key="0">0</button>
+          <button type="button" class="pin-key pin-key-back" data-pin-key="back" aria-label="Delete">⌫</button>
+        </div>
       </div>
-      <p id="pin-modal-error" class="pin-error-msg" hidden></p>
-      <div class="pin-keypad" id="pin-modal-keypad">
-        <button type="button" class="pin-key" data-pin-key="1">1</button>
-        <button type="button" class="pin-key" data-pin-key="2">2</button>
-        <button type="button" class="pin-key" data-pin-key="3">3</button>
-        <button type="button" class="pin-key" data-pin-key="4">4</button>
-        <button type="button" class="pin-key" data-pin-key="5">5</button>
-        <button type="button" class="pin-key" data-pin-key="6">6</button>
-        <button type="button" class="pin-key" data-pin-key="7">7</button>
-        <button type="button" class="pin-key" data-pin-key="8">8</button>
-        <button type="button" class="pin-key" data-pin-key="9">9</button>
-        <span class="pin-key-spacer" aria-hidden="true"></span>
-        <button type="button" class="pin-key" data-pin-key="0">0</button>
-        <button type="button" class="pin-key pin-key-back" data-pin-key="back" aria-label="Delete">⌫</button>
+      <form id="pin-recovery-form" class="note-form pin-recovery-form" hidden>
+        <label class="field-label" for="pin-recovery-q" data-i18n="budgetLock.recoveryQuestionLabel">Kurtarma Sorun</label>
+        <input
+          type="text"
+          id="pin-recovery-q"
+          class="note-title-input"
+          data-i18n-placeholder="budgetLock.recoveryQuestionPlaceholder"
+          maxlength="80"
+          autocomplete="off"
+        />
+        <label class="field-label" for="pin-recovery-a" data-i18n="budgetLock.recoveryAnswerLabel">Kurtarma Cevabın</label>
+        <input
+          type="text"
+          id="pin-recovery-a"
+          class="note-title-input"
+          data-i18n-placeholder="budgetLock.recoveryAnswerPlaceholder"
+          maxlength="40"
+          autocomplete="off"
+        />
+        <div class="modal-actions">
+          <button type="button" id="pin-recovery-skip-btn" class="btn-secondary" data-i18n="budgetLock.recoverySkipBtn">Şimdilik geç</button>
+          <button type="submit" class="btn-primary btn-budget-inline" data-i18n="budgetLock.recoverySaveBtn">Kaydet ve Kilidi Aç</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== YAPILACAK GÖREV DÜZENLEME & RENK PENCERESİ ==================== -->
+  <div id="todo-edit-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="todo-edit-modal-title">
+    <div class="modal-card modal-card-neutral">
+      <div class="modal-header">
+        <h2 id="todo-edit-modal-title" data-i18n="todo.editModalTitle">Görevi Düzenle</h2>
+        <button type="button" id="close-todo-edit-modal" class="icon-btn" aria-label="Close">✕</button>
       </div>
+      <form id="todo-edit-form" class="note-form">
+        <input
+          type="text"
+          id="todo-edit-text"
+          class="note-title-input"
+          maxlength="140"
+          autocomplete="off"
+          required
+        />
+        <p class="field-label" data-i18n="todo.colorLabel">Renk etiketi (isteğe bağlı)</p>
+        <div class="todo-color-picker" id="todo-edit-colors" role="group">
+          <button type="button" class="todo-color-dot dot-none is-selected" data-todo-edit-color="" aria-label="None">○</button>
+          <button type="button" class="todo-color-dot dot-yellow" data-todo-edit-color="yellow" aria-label="Yellow"></button>
+          <button type="button" class="todo-color-dot dot-mint" data-todo-edit-color="mint" aria-label="Mint"></button>
+          <button type="button" class="todo-color-dot dot-blue" data-todo-edit-color="blue" aria-label="Blue"></button>
+          <button type="button" class="todo-color-dot dot-peach" data-todo-edit-color="peach" aria-label="Peach"></button>
+          <button type="button" class="todo-color-dot dot-lilac" data-todo-edit-color="lilac" aria-label="Lilac"></button>
+        </div>
+        <div class="modal-actions">
+          <div class="modal-actions-right">
+            <button type="button" id="cancel-todo-edit-btn" class="btn-secondary" data-i18n="common.cancelBtn">Vazgeç</button>
+            <button type="submit" class="btn-primary btn-todo" data-i18n="common.saveBtn">Kaydet</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1161,7 +1238,22 @@
               <option value="daily" data-i18n="reminders.repeatDaily">Her gün</option>
               <option value="weekly" data-i18n="reminders.repeatWeekly">Her hafta</option>
               <option value="monthly" data-i18n="reminders.repeatMonthly">Her ay</option>
+              <option value="yearly" data-i18n="reminders.repeatYearly">Her yıl</option>
             </select>
+          </div>
+        </div>
+
+        <p id="cal-repeat-horizon-hint" class="cal-repeat-hint" hidden></p>
+
+        <div class="cal-color-field">
+          <p class="field-label" data-i18n="todo.colorLabel">Renk etiketi (isteğe bağlı)</p>
+          <div class="todo-color-picker" id="cal-event-colors" role="group">
+            <button type="button" class="todo-color-dot dot-none is-selected" data-cal-color="" aria-label="None">○</button>
+            <button type="button" class="todo-color-dot dot-yellow" data-cal-color="yellow" aria-label="Yellow"></button>
+            <button type="button" class="todo-color-dot dot-mint" data-cal-color="mint" aria-label="Mint"></button>
+            <button type="button" class="todo-color-dot dot-blue" data-cal-color="blue" aria-label="Blue"></button>
+            <button type="button" class="todo-color-dot dot-peach" data-cal-color="peach" aria-label="Peach"></button>
+            <button type="button" class="todo-color-dot dot-lilac" data-cal-color="lilac" aria-label="Lilac"></button>
           </div>
         </div>
 

@@ -3,8 +3,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const versionName = pkg.version || '2.3.0';
-const versionCode = Number(pkg.versionCode) || 8;
+const versionName = pkg.version || '2.4.0';
+const versionCode = Number(pkg.versionCode) || 9;
 const shouldConfigureReleaseSigning =
   Boolean(process.env.KEYSTORE_PATH) || process.env.CONFIGURE_RELEASE_SIGNING === 'true';
 
@@ -157,4 +157,58 @@ if (fs.existsSync(manifestPath)) {
 
   fs.writeFileSync(manifestPath, manifest, 'utf8');
   console.log('AndroidManifest.xml -> 0 gereksiz izin, AD_ID engelli, android:exported dogrulandi');
+}
+
+// 5. Bildirim simgesi — Pembe "i" yerine beyaz geyik ayak izi vektor simgesi (#40)
+const drawableDir = path.join(androidDir, 'app', 'src', 'main', 'res', 'drawable');
+fs.mkdirSync(drawableDir, { recursive: true });
+const notifIconXml = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="120"
+    android:viewportHeight="112">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,11 C40,16 25,40 23,68 C22,88 33,102 46,102 C54,102 58,94 56,80 C54,64 51,50 53,31 C54,20 55,9 51,11 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M69,11 C80,16 95,40 97,68 C98,88 87,102 74,102 C66,102 62,94 64,80 C66,64 69,50 67,31 C66,20 65,9 69,11 Z" />
+</vector>
+`;
+fs.writeFileSync(path.join(drawableDir, 'ic_stat_nokonotes.xml'), notifIconXml, 'utf8');
+console.log('res/drawable/ic_stat_nokonotes.xml -> NokoNotes geyik ayak izi bildirim simgesi yazildi');
+
+// 6. MainActivity.java — Telefonlarda sabit dikey, tabletlerde serbest ekran yonu (#48)
+const mainActivityPath = path.join(
+  androidDir,
+  'app',
+  'src',
+  'main',
+  'java',
+  'com',
+  'nokonotes',
+  'app',
+  'MainActivity.java'
+);
+if (fs.existsSync(mainActivityPath)) {
+  const mainActivitySource = `package com.nokonotes.app;
+
+import android.content.pm.ActivityInfo;
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Telefonlarda (en kisa kenar < 600dp) dikey kilitle; tablet ve genis ekranlarda serbest birak
+        if (getResources().getConfiguration().smallestScreenWidthDp < 600) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        }
+    }
+}
+`;
+  fs.writeFileSync(mainActivityPath, mainActivitySource, 'utf8');
+  console.log('MainActivity.java -> Telefonlarda dikey, tabletlerde serbest yon ayarlandi');
 }

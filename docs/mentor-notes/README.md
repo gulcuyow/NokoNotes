@@ -3,7 +3,8 @@
 > **Tarih:** 22 Aralık 2026  
 > **İncelenen Sürüm:** `v2.0.2`  
 > **Not:** Bu klasör, uygulamana hiç dokunmadan sana ve Antigravity'ye yol göstermek için bırakıldı. Burada teknik terim bilmene gerek yok; neyi ne zaman yaptırmak istersen başındaki kodu (ör. **`M-03`**) Antigravity'ye söylemen yeterli.  
-> **Gelir Modeli & Premium Fikirleri:** Google Play'de para kazanma seçeneklerini (reklam vs. küçük premium özellikler) ve hangi özelliklerin **"NokoNotes Plus"** olabileceğini ayrı rehberde topladık: **[Gelir Modeli ve Premium Rehberi](monetization-guide.md)**.
+> **Gelir Modeli & Premium Fikirleri:** Google Play'de para kazanma seçeneklerini (reklam vs. küçük premium özellikler) ve hangi özelliklerin **"NokoNotes Plus"** olabileceğini ayrı rehberde topladık: **[Gelir Modeli ve Premium Rehberi](monetization-guide.md)**.  
+> **Son Güncelleme & Teknik Rapor (`v2.3.0`):** mufuks için hazırlanan son gelişmeler, 8-persona (Ücretsiz + Plus) simülasyon ve Frontend/Backend inceleme özeti: **[v2.3.0 Geliştirme ve QA Raporu](progress-report-v2.3.0.md)**.
 
 ---
 

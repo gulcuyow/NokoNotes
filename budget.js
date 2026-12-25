@@ -307,8 +307,10 @@ function hesaplaAyOzeti(monthKey) {
   const cardDue = Math.max(0, cardExpense - cardPaid);
   const carriedOut = Number(meta.savedOut) || 0;
   const netBalance = totalIncome - totalExpense;
-  const remainingBalance = netBalance - carriedOut;
+  // Seçenek A: Kalan bakiye yalnızca gerçekten cepten çıkanları (Nakit + Ödenmiş Kart + Aktarılan) düşer.
+  // Ödenmemiş kredi kartı harcamaları/taksitleri "Ödenecek Kart" kutusunda bekler, "Kartı Öde" deyince düşer!
   const cashInHand = totalIncome - cashExpense - cardPaid - carriedOut;
+  const remainingBalance = cashInHand;
 
   const limit = Number(meta.limit) || 0;
   const limitPct = limit > 0 ? Math.round((totalExpense / limit) * 100) : 0;
@@ -364,13 +366,6 @@ function butceKilitDurumunuUygula() {
     if (state.activeTab === "budget" && typeof searchBox !== "undefined" && searchBox) {
       searchBox.hidden = true;
     }
-    const bioVar = Boolean(
-      state.data.settings.budgetBioEnabled && state.data.settings.budgetBioCredId
-    );
-    const bioKeyBtn = document.getElementById("budget-bio-unlock-btn");
-    const bioTextBtn = document.getElementById("budget-bio-text-btn");
-    if (bioKeyBtn) bioKeyBtn.hidden = !bioVar;
-    if (bioTextBtn) bioTextBtn.hidden = !bioVar;
   }
   return kilitli;
 }
@@ -471,10 +466,12 @@ function yillariVeAylariCiz() {
     const yMonths = byYear[year];
     let yIncome = 0;
     let yExpense = 0;
+    let yRemaining = 0;
     yMonths.forEach((mk) => {
       const s = hesaplaAyOzeti(mk);
       yIncome += s.totalIncome;
       yExpense += s.totalExpense;
+      yRemaining += s.remainingBalance;
     });
 
     if (budgetUI.collapsedYears[year] === undefined) {
@@ -495,12 +492,11 @@ function yillariVeAylariCiz() {
 
     const right = document.createElement("div");
     right.className = "year-header-summary";
-    const yNet = yIncome - yExpense;
     right.textContent =
       yIncome === 0 && yExpense === 0
         ? `${yMonths.length}`
-        : `${yNet >= 0 ? "+" : ""}${paraFormatla(yNet)}`;
-    if (yNet < 0) right.classList.add("is-negative");
+        : `${yRemaining >= 0 ? "+" : ""}${paraFormatla(yRemaining)}`;
+    if (yRemaining < 0) right.classList.add("is-negative");
 
     yearHeader.append(left, right);
     yearHeader.addEventListener("click", () => {
@@ -540,7 +536,8 @@ function yillariVeAylariCiz() {
         if (s.txList.length > 0) {
           const metaRow = document.createElement("div");
           metaRow.className = "month-card-meta";
-          metaRow.textContent = `${t(lang, "budget.income")}: ${paraFormatla(s.totalIncome)} · ${t(lang, "budget.expense")}: ${paraFormatla(s.totalExpense)}`;
+          const kartParcasi = s.cardDue > 0 ? ` · 💳 ${paraFormatla(s.cardDue)}` : "";
+          metaRow.textContent = `${t(lang, "budget.income")}: ${paraFormatla(s.totalIncome)} · ${t(lang, "budget.expense")}: ${paraFormatla(s.totalExpense)}${kartParcasi}`;
           card.appendChild(metaRow);
         }
 
@@ -625,22 +622,37 @@ function ayDetayiniCiz(monthKey) {
   cashHandEl.className = `wallet-val ${s.cashInHand < 0 ? "is-negative" : ""}`;
 
   const cardDueEl = document.getElementById("card-due-val");
+  const cardSubEl = document.getElementById("card-total-sub");
   const payCardBtn = document.getElementById("pay-card-btn");
   const resetCardBtn = document.getElementById("reset-card-paid-btn");
 
   if (s.cardExpense === 0) {
     cardDueEl.textContent = paraFormatla(0);
     cardDueEl.className = "wallet-val";
+    if (cardSubEl) cardSubEl.hidden = true;
     payCardBtn.hidden = true;
     resetCardBtn.hidden = true;
   } else if (s.cardDue === 0) {
     cardDueEl.textContent = t(lang, "budget.cardPaidBadge");
     cardDueEl.className = "wallet-val is-positive";
+    if (cardSubEl) {
+      cardSubEl.hidden = false;
+      cardSubEl.textContent = t(lang, "budget.cardMonthTotal", { total: paraFormatla(s.cardExpense) });
+    }
     payCardBtn.hidden = true;
     resetCardBtn.hidden = false;
   } else {
     cardDueEl.textContent = paraFormatla(s.cardDue);
     cardDueEl.className = "wallet-val is-card-due";
+    if (cardSubEl) {
+      cardSubEl.hidden = false;
+      cardSubEl.textContent = s.cardPaid > 0
+        ? t(lang, "budget.cardMonthTotalPaid", {
+            total: paraFormatla(s.cardExpense),
+            paid: paraFormatla(s.cardPaid),
+          })
+        : t(lang, "budget.cardMonthTotal", { total: paraFormatla(s.cardExpense) });
+    }
     payCardBtn.hidden = false;
     resetCardBtn.hidden = s.cardPaid === 0;
   }

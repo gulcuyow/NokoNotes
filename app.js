@@ -4,7 +4,7 @@
    Adım 2: Seçenek A Dönüşen Alt Çubuk, Özel Alışveriş Listeleri & Akıllı Reyon
    ========================================================================== */
 
-const APP_VERSION = "2.3.0";
+const APP_VERSION = "2.4.0";
 const STORAGE_KEY = "listele_beni_veriler_v1";
 const VARSAYILAN_SEKME_SIRASI = ["todo", "shopping", "notes", "budget"];
 const AVATARLAR = [
@@ -62,8 +62,8 @@ function varsayilanVerilerOlustur(lang = detectBrowserLanguage()) {
       privacyAcknowledged: false,
       budgetLockEnabled: false,
       budgetPinHash: "",
-      budgetBioEnabled: false,
-      budgetBioCredId: "",
+      budgetRecoveryQ: "",
+      budgetRecoveryAHash: "",
     },
   };
 }
@@ -88,6 +88,10 @@ const state = {
   shoppingSubBarOpen: false,
   todoMode: "list",             // "list" | "calendar"
   todoFilter: "all",
+  todoColorFilter: "all",       // "all" | "yellow" | "mint" | "blue" | "peach" | "lilac"
+  selectedTodoColor: "",
+  editingTodoId: null,
+  editingTodoColor: "",
   calMonthKey: simdikiAyAnahtari(),
   calSelectedDate: bugunISO(),
   noteColorFilter: "all",       // "all" | "yellow" | "lilac" | "mint" | "peach"
@@ -100,6 +104,7 @@ const state = {
   editingCategoryItemId: null,
   editingShoppingItemId: null,
   editingCalEventId: null,
+  editingCalColor: "",
   todayDrawerOpen: true,
   activeThemeGroup: "free",
   previewThemeId: null,
@@ -144,7 +149,15 @@ const todoInput = document.getElementById("todo-input");
 const todoList = document.getElementById("todo-list");
 const todoEmpty = document.getElementById("todo-empty");
 const todoFilterButtons = document.querySelectorAll("[data-todo-filter]");
+const todoColorFilterBtns = document.querySelectorAll("[data-todo-color-filter]");
+const todoComposerColorBtns = document.querySelectorAll("[data-todo-color]");
 const todoClearDoneBtn = document.getElementById("todo-clear-done");
+const todoEditModal = document.getElementById("todo-edit-modal");
+const closeTodoEditModalBtn = document.getElementById("close-todo-edit-modal");
+const cancelTodoEditBtn = document.getElementById("cancel-todo-edit-btn");
+const todoEditForm = document.getElementById("todo-edit-form");
+const todoEditTextInput = document.getElementById("todo-edit-text");
+const todoEditColorBtns = document.querySelectorAll("[data-todo-edit-color]");
 
 const calPrevBtn = document.getElementById("cal-prev-btn");
 const calNextBtn = document.getElementById("cal-next-btn");
@@ -166,6 +179,8 @@ const calEventDateInput = document.getElementById("cal-event-date");
 const calEventTimeInput = document.getElementById("cal-event-time");
 const calEventRemindSelect = document.getElementById("cal-event-remind");
 const calEventRepeatSelect = document.getElementById("cal-event-repeat");
+const calRepeatHorizonHint = document.getElementById("cal-repeat-horizon-hint");
+const calEventColorBtns = document.querySelectorAll("[data-cal-color]");
 const calEventPlusHint = document.getElementById("cal-event-plus-hint");
 const deleteCalEventBtn = document.getElementById("delete-cal-event-btn");
 const cancelCalEventBtn = document.getElementById("cancel-cal-event-btn");
@@ -267,11 +282,10 @@ const themePreviewBanner = document.getElementById("theme-preview-banner");
 const themePreviewText = document.getElementById("theme-preview-text");
 const themePreviewUnlockBtn = document.getElementById("theme-preview-unlock-btn");
 const themePreviewCloseBtn = document.getElementById("theme-preview-close-btn");
+const budgetLockSettingsCard = document.getElementById("budget-lock-settings-card");
 const setupBudgetLockBtn = document.getElementById("setup-budget-lock-btn");
 const changeBudgetPinBtn = document.getElementById("change-budget-pin-btn");
 const disableBudgetLockBtn = document.getElementById("disable-budget-lock-btn");
-const bioToggleRow = document.getElementById("bio-toggle-row");
-const budgetBioToggle = document.getElementById("budget-bio-toggle");
 const openPlusModalBtn = document.getElementById("open-plus-modal-btn");
 const plusModal = document.getElementById("plus-modal");
 const closePlusModalBtn = document.getElementById("close-plus-modal");
@@ -280,14 +294,19 @@ const plusTestToggleBtn = document.getElementById("plus-test-toggle-btn");
 const pinModal = document.getElementById("pin-modal");
 const pinModalTitle = document.getElementById("pin-modal-title");
 const closePinModalBtn = document.getElementById("close-pin-modal");
+const pinSetupNotice = document.getElementById("pin-setup-notice");
+const pinStepKeypadWrap = document.getElementById("pin-step-keypad-wrap");
+const pinRecoveryForm = document.getElementById("pin-recovery-form");
+const pinRecoveryQInput = document.getElementById("pin-recovery-q");
+const pinRecoveryAInput = document.getElementById("pin-recovery-a");
+const pinRecoverySkipBtn = document.getElementById("pin-recovery-skip-btn");
 const pinModalDots = document.getElementById("pin-modal-dots");
 const pinModalError = document.getElementById("pin-modal-error");
 const pinModalKeypad = document.getElementById("pin-modal-keypad");
 const budgetPinDots = document.getElementById("budget-pin-dots");
 const budgetPinError = document.getElementById("budget-pin-error");
 const budgetPinKeypad = document.getElementById("budget-pin-keypad");
-const budgetBioUnlockBtn = document.getElementById("budget-bio-unlock-btn");
-const budgetBioTextBtn = document.getElementById("budget-bio-text-btn");
+const budgetForgotPinBtn = document.getElementById("budget-forgot-pin-btn");
 const fontSizeGrid = document.getElementById("font-size-grid");
 const autoSortToggle = document.getElementById("auto-sort-toggle");
 const splashSoundToggle = document.getElementById("splash-sound-toggle");
@@ -564,8 +583,8 @@ function veriyiNormalizeEt(cozulmus) {
       privacyAcknowledged: Boolean(kayitliAyarlar.privacyAcknowledged),
       budgetLockEnabled: Boolean(kayitliAyarlar.budgetLockEnabled),
       budgetPinHash: typeof kayitliAyarlar.budgetPinHash === "string" ? kayitliAyarlar.budgetPinHash : "",
-      budgetBioEnabled: Boolean(kayitliAyarlar.budgetBioEnabled),
-      budgetBioCredId: typeof kayitliAyarlar.budgetBioCredId === "string" ? kayitliAyarlar.budgetBioCredId : "",
+      budgetRecoveryQ: typeof kayitliAyarlar.budgetRecoveryQ === "string" ? kayitliAyarlar.budgetRecoveryQ : "",
+      budgetRecoveryAHash: typeof kayitliAyarlar.budgetRecoveryAHash === "string" ? kayitliAyarlar.budgetRecoveryAHash : "",
     },
   };
 }
@@ -725,11 +744,20 @@ function ekraniGuncelle() {
   diliUygula();
   ustBilgiyiGuncelle();
   altMenuyuCiz();
-  yapilacaklariCiz();
-  alisverisiCiz();
-  notlariCiz();
-  butceEkraniniCiz();
-  profilEkraniniCiz();
+
+  // M-14: Yalnızca aktif sekmeyi çiz (binlerce kayıtta bile akıcı performans)
+  if (state.activeTab === "todo") {
+    yapilacaklariCiz();
+  } else if (state.activeTab === "shopping") {
+    alisverisiCiz();
+  } else if (state.activeTab === "notes") {
+    notlariCiz();
+  } else if (state.activeTab === "budget") {
+    butceEkraniniCiz();
+  } else if (state.activeTab === "profile") {
+    profilEkraniniCiz();
+  }
+
   bildirimSenkronunuPlanla();
 }
 
@@ -851,14 +879,30 @@ function altMenuyuCiz() {
       scrollWrap.appendChild(btn);
     });
 
-    // Sağ tuş: [+] Yeni Alışveriş Listesi ekle
+    // Sağ tuş: [+] Yeni Alışveriş Listesi ekle (Ücretsiz 3 liste; 4. ve sonrası NokoNotes Plus)
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = "nav-add-list-btn";
     addBtn.textContent = "+";
     addBtn.title = t(lang, "shopping.addListTitle");
     addBtn.setAttribute("aria-label", t(lang, "shopping.addListTitle"));
-    addBtn.addEventListener("click", () => listePenceresiniAc(null));
+    const plusSistemiAcik = typeof isPlusSystemEnabled !== "function" || isPlusSystemEnabled();
+    const limitAsildi =
+      typeof canAddMore === "function" &&
+      !canAddMore("shoppingLists", state.data.shoppingLists.length);
+    if (limitAsildi && !plusSistemiAcik) {
+      addBtn.hidden = true;
+    }
+    addBtn.addEventListener("click", () => {
+      if (
+        typeof canAddMore === "function" &&
+        !canAddMore("shoppingLists", state.data.shoppingLists.length)
+      ) {
+        if (plusSistemiAcik) plusPenceresiniAc(null);
+        return;
+      }
+      listePenceresiniAc(null);
+    });
 
     bottomNav.append(homeBtn, scrollWrap, addBtn);
     return;
@@ -915,6 +959,7 @@ function tekrarEtiketiGetir(lang, repeat) {
   if (repeat === "daily") return t(lang, "reminders.repeatDaily");
   if (repeat === "weekly") return t(lang, "reminders.repeatWeekly");
   if (repeat === "monthly") return t(lang, "reminders.repeatMonthly");
+  if (repeat === "yearly") return t(lang, "reminders.repeatYearly");
   return "";
 }
 
@@ -945,6 +990,9 @@ function gorevKartiOlustur(gorev, suruklenebilir = true) {
   const lang = aktifDil();
   const li = document.createElement("li");
   li.className = `list-card ${gorev.done ? "is-done" : ""}`;
+  if (gorev.color) {
+    li.dataset.todoColor = gorev.color;
+  }
   if (suruklenebilir) {
     li.dataset.reorderId = gorev.id;
   }
@@ -970,7 +1018,7 @@ function gorevKartiOlustur(gorev, suruklenebilir = true) {
   checkBtn.addEventListener("click", toggleGorev);
 
   const body = document.createElement("div");
-  body.className = "item-body";
+  body.className = "item-body is-todo-body";
   body.addEventListener("click", toggleGorev);
 
   const textSpan = document.createElement("span");
@@ -978,10 +1026,11 @@ function gorevKartiOlustur(gorev, suruklenebilir = true) {
   textSpan.textContent = gorev.text;
   body.appendChild(textSpan);
 
-  // Takvim saat, bildirim ve tekrar rozetleri
+  // Takvim saat, bildirim, tekrar ve son-tekrar yenileme rozetleri (2. satırda temiz dizilim)
   const hasRemind = gorev.time && gorev.remindBefore !== null && gorev.remindBefore !== undefined;
   const hasRepeat = gorev.repeat && gorev.repeat !== "none";
-  if (gorev.time || hasRemind || hasRepeat) {
+  const isLastRepeat = Boolean(gorev.isLastInSeries && hasRepeat);
+  if (gorev.time || hasRemind || hasRepeat || isLastRepeat) {
     const metaRow = document.createElement("div");
     metaRow.className = "todo-meta-row";
     if (gorev.time) {
@@ -1002,6 +1051,12 @@ function gorevKartiOlustur(gorev, suruklenebilir = true) {
       chip.textContent = `🔁 ${tekrarEtiketiGetir(lang, gorev.repeat)}`;
       metaRow.appendChild(chip);
     }
+    if (isLastRepeat) {
+      const chip = document.createElement("span");
+      chip.className = "todo-meta-chip is-last-repeat";
+      chip.textContent = t(lang, "reminders.lastInSeriesBadge");
+      metaRow.appendChild(chip);
+    }
     body.appendChild(metaRow);
   }
 
@@ -1009,20 +1064,12 @@ function gorevKartiOlustur(gorev, suruklenebilir = true) {
   editBtn.type = "button";
   editBtn.className = "edit-mini-btn";
   editBtn.textContent = "✎";
-  editBtn.addEventListener("click", async () => {
+  editBtn.addEventListener("click", () => {
     if (gorev.date) {
       takvimKaydiPenceresiniAc(gorev);
       return;
     }
-    const yeniMetin = await pastelPrompt({
-      title: t(lang, "tabs.todo"),
-      message: t(lang, "todo.editPrompt"),
-      defaultValue: gorev.text,
-    });
-    if (yeniMetin && yeniMetin.trim()) {
-      gorev.text = yeniMetin.trim().slice(0, 140);
-      ekraniGuncelle();
-    }
+    gorevDuzenlePenceresiniAc(gorev);
   });
 
   const deleteBtn = document.createElement("button");
@@ -1077,6 +1124,7 @@ function yapilacaklariCiz() {
   const filtrelenmis = genelGorevler.filter((gorev) => {
     if (state.todoFilter === "active" && gorev.done) return false;
     if (state.todoFilter === "done" && !gorev.done) return false;
+    if (state.todoColorFilter !== "all" && (gorev.color || "") !== state.todoColorFilter) return false;
     if (arama && !kucukHarf(gorev.text).includes(arama)) return false;
     return true;
   });
@@ -1169,6 +1217,11 @@ function miniTakvimiCiz() {
   const saatsizler = gunKayitlari.filter((g) => !g.time);
   const siraliGunKayitlari = [...saatliler, ...saatsizler];
 
+  if (calAddDetailedBtn) {
+    calAddDetailedBtn.hidden =
+      typeof isPlusSystemEnabled === "function" && !isPlusSystemEnabled();
+  }
+
   calDayList.innerHTML = "";
   calDayEmpty.hidden = siraliGunKayitlari.length > 0;
   siraliGunKayitlari.forEach((gorev) => calDayList.appendChild(gorevKartiOlustur(gorev)));
@@ -1200,18 +1253,15 @@ function birimSeciciyiDoldur(selectEl, lang, seciliBirim) {
   });
 
   if (gruplar.secondary.length > 0) {
-    const sep = document.createElement("option");
-    sep.disabled = true;
-    sep.value = "";
-    sep.textContent = "────────";
-    selectEl.appendChild(sep);
-
+    const grp = document.createElement("optgroup");
+    grp.label = "────────";
     gruplar.secondary.forEach((kod) => {
       const opt = document.createElement("option");
       opt.value = kod;
       opt.textContent = t(lang, `shopping.units.${kod}`);
-      selectEl.appendChild(opt);
+      grp.appendChild(opt);
     });
+    selectEl.appendChild(grp);
   }
 
   selectEl.value = gecerliBirim;
@@ -1644,27 +1694,32 @@ function profilEkraniniCiz() {
     currencyRow.appendChild(btn);
   });
 
-  const plusAcik = typeof isPlusActive === "function" && isPlusActive();
+  const plusSistemiAcik = typeof isPlusSystemEnabled !== "function" || isPlusSystemEnabled();
+  const plusAcik = plusSistemiAcik && typeof isPlusActive === "function" && isPlusActive();
   if (plusStatusPill) {
+    plusStatusPill.hidden = !plusSistemiAcik;
     plusStatusPill.textContent = t(lang, plusAcik ? "plus.activeStatus" : "plus.inactiveStatus");
     plusStatusPill.className = `tier-badge ${plusAcik ? "tier-plus" : "tier-free"}`;
   }
 
   // Tema koleksiyon sekmeleri (Ücretsiz / 2027 Özel / Doğa / Dünya Ülkeleri vb.)
   const tumTemalar = typeof _tumTemalariAl === "function" ? _tumTemalariAl() : THEMES;
-  const gruplar = typeof THEME_GROUPS !== "undefined" ? THEME_GROUPS : [{ id: "free", icon: "✨" }];
+  const gruplar = plusSistemiAcik && typeof THEME_GROUPS !== "undefined"
+    ? THEME_GROUPS
+    : [{ id: "free", icon: "🌿" }];
   if (!gruplar.some((g) => g.id === state.activeThemeGroup)) {
     state.activeThemeGroup = "free";
   }
 
   if (themeGroupTabs) {
+    themeGroupTabs.hidden = !plusSistemiAcik;
     themeGroupTabs.innerHTML = "";
     gruplar.forEach((grup) => {
       const tabBtn = document.createElement("button");
       tabBtn.type = "button";
       tabBtn.role = "tab";
       const secili = state.activeThemeGroup === grup.id;
-      tabBtn.className = `theme-group-tab ${secili ? "is-active" : ""}`;
+      tabBtn.className = `theme-group-pill ${secili ? "is-active" : ""}`;
       tabBtn.setAttribute("aria-selected", secili ? "true" : "false");
       tabBtn.textContent = `${grup.icon} ${t(lang, `profile.themeGroups.${grup.id}`)}`;
       tabBtn.addEventListener("click", () => {
@@ -1742,13 +1797,15 @@ function profilEkraniniCiz() {
     themeGrid.appendChild(card);
   });
 
-  // Bütçe Kilidi ayar butonları
+  // Bütçe Kilidi ayar kartı (Plus kapalıysa v1.0 sade modda gizlenir; mevcut PIN varsa kullanıcı kapatabilsin diye görünür kalır)
   const kilitKurulu = Boolean(settings.budgetLockEnabled && settings.budgetPinHash);
-  if (setupBudgetLockBtn) setupBudgetLockBtn.hidden = kilitKurulu;
+  if (budgetLockSettingsCard) {
+    budgetLockSettingsCard.hidden = !plusSistemiAcik && !kilitKurulu;
+  }
+  if (setupBudgetLockBtn) setupBudgetLockBtn.hidden = kilitKurulu || !plusSistemiAcik;
   if (changeBudgetPinBtn) changeBudgetPinBtn.hidden = !kilitKurulu;
   if (disableBudgetLockBtn) disableBudgetLockBtn.hidden = !kilitKurulu;
-  if (bioToggleRow) bioToggleRow.hidden = !kilitKurulu;
-  if (budgetBioToggle) budgetBioToggle.checked = Boolean(settings.budgetBioEnabled && settings.budgetBioCredId);
+  if (openPlusModalBtn) openPlusModalBtn.hidden = !plusSistemiAcik;
 
   // Yazı boyutu seçenekleri (Normal / Büyük / Çok Büyük)
   const yaziSecenekleri = [
@@ -1887,6 +1944,12 @@ function listeIkonSec(ikon) {
 
 function listePenceresiniAc(liste = null) {
   const lang = aktifDil();
+  if (!liste && typeof canAddMore === "function" && !canAddMore("shoppingLists", state.data.shoppingLists.length)) {
+    if (typeof isPlusSystemEnabled !== "function" || isPlusSystemEnabled()) {
+      plusPenceresiniAc(null);
+    }
+    return;
+  }
   if (liste) {
     state.editingListId = liste.id;
     listModalTitle.textContent = t(lang, "shopping.editListModalTitle");
@@ -2051,16 +2114,78 @@ todoForm.addEventListener("submit", (event) => {
   const metin = todoInput.value.trim();
   if (!metin) return;
 
-  state.data.todos.unshift({
+  const yeniGorev = {
     id: yeniId("t"),
     text: metin,
     done: false,
-  });
+  };
+  if (state.selectedTodoColor) {
+    yeniGorev.color = state.selectedTodoColor;
+  }
+  state.data.todos.unshift(yeniGorev);
 
   todoInput.value = "";
   akilliSiralamaUygula("todo");
   ekraniGuncelle();
 });
+
+// Yapılacaklar post-it renk seçici (ekleme kutusu)
+todoComposerColorBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.selectedTodoColor = btn.dataset.todoColor || "";
+    todoComposerColorBtns.forEach((b) => b.classList.toggle("is-selected", b === btn));
+  });
+});
+
+// Yapılacaklar renk filtresi (Tümü + 5 pastel renk)
+todoColorFilterBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.todoColorFilter = btn.dataset.todoColorFilter || "all";
+    todoColorFilterBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+    yapilacaklariCiz();
+  });
+});
+
+// Yapılacak görev düzenleme ve sonradan renk değiştirme penceresi
+function gorevDuzenleRengiSec(renk) {
+  state.editingTodoColor = renk || "";
+  todoEditColorBtns.forEach((b) => {
+    b.classList.toggle("is-selected", (b.dataset.todoEditColor || "") === state.editingTodoColor);
+  });
+}
+
+function gorevDuzenlePenceresiniAc(gorev) {
+  if (!todoEditModal || !gorev) return;
+  state.editingTodoId = gorev.id;
+  todoEditTextInput.value = gorev.text || "";
+  gorevDuzenleRengiSec(gorev.color || "");
+  todoEditModal.hidden = false;
+  todoEditTextInput.focus();
+}
+
+function gorevDuzenlePenceresiniKapat() {
+  if (todoEditModal) todoEditModal.hidden = true;
+  state.editingTodoId = null;
+}
+
+todoEditColorBtns.forEach((btn) => {
+  btn.addEventListener("click", () => gorevDuzenleRengiSec(btn.dataset.todoEditColor || ""));
+});
+if (closeTodoEditModalBtn) closeTodoEditModalBtn.addEventListener("click", gorevDuzenlePenceresiniKapat);
+if (cancelTodoEditBtn) cancelTodoEditBtn.addEventListener("click", gorevDuzenlePenceresiniKapat);
+if (todoEditForm) {
+  todoEditForm.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const hedef = state.data.todos.find((g) => g.id === state.editingTodoId);
+    const yeniMetin = todoEditTextInput.value.trim().slice(0, 140);
+    if (!hedef || !yeniMetin) return;
+    hedef.text = yeniMetin;
+    if (state.editingTodoColor) hedef.color = state.editingTodoColor;
+    else delete hedef.color;
+    gorevDuzenlePenceresiniKapat();
+    ekraniGuncelle();
+  });
+}
 
 todoFilterButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -2379,6 +2504,10 @@ function acikModaliKapat() {
   }
   if (!listModal.hidden) {
     listePenceresiniKapat();
+    return true;
+  }
+  if (todoEditModal && !todoEditModal.hidden) {
+    gorevDuzenlePenceresiniKapat();
     return true;
   }
   if (!categoryModal.hidden) {
@@ -2763,8 +2892,8 @@ function temaOnizlemeMetniniGuncelle() {
   const meta = typeof temaMetaBul === "function" ? temaMetaBul(state.previewThemeId) : null;
   const ad = meta && typeof temaAdiniGetir === "function" ? temaAdiniGetir(meta, lang) : state.previewThemeId;
   themePreviewText.textContent = t(lang, "plus.previewBanner", {
-    name: ad,
-    seconds: state.previewSecondsLeft,
+    theme: ad,
+    sec: state.previewSecondsLeft,
   });
 }
 
@@ -2859,13 +2988,14 @@ if (plusTestToggleBtn) {
   });
 }
 
-// ==================== BÜTÇE KİLİDİ (4 HANELİ PIN + PARMAK İZİ / YÜZ TANIMA) ====================
+// ==================== BÜTÇE KİLİDİ (4 HANELİ PIN + 2 KADEMELİ KURTARMA + 5 YANLIŞTA 30 SN) ====================
 let budgetUnlockBuffer = "";
 const pinModalState = {
   mode: "setup",    // "setup" | "change" | "disable"
-  step: "new",      // "verify" | "new" | "confirm"
+  step: "new",      // "verify" | "new" | "confirm" | "recovery"
   buffer: "",
   firstPin: "",
+  pendingHash: "",
 };
 
 function _pinNoktalariniGuncelle(container, uzunluk) {
@@ -2882,11 +3012,17 @@ function pinPenceresiniAc(mode) {
   pinModalState.step = mode === "setup" ? "new" : "verify";
   pinModalState.buffer = "";
   pinModalState.firstPin = "";
+  pinModalState.pendingHash = "";
   _pinNoktalariniGuncelle(pinModalDots, 0);
   if (pinModalError) {
     pinModalError.hidden = true;
     pinModalError.textContent = "";
   }
+  if (pinSetupNotice) {
+    pinSetupNotice.hidden = mode !== "setup";
+  }
+  if (pinStepKeypadWrap) pinStepKeypadWrap.hidden = false;
+  if (pinRecoveryForm) pinRecoveryForm.hidden = true;
   if (pinModalTitle) {
     pinModalTitle.textContent = t(
       lang,
@@ -2900,10 +3036,34 @@ function pinPenceresiniKapat() {
   if (pinModal) pinModal.hidden = true;
   pinModalState.buffer = "";
   pinModalState.firstPin = "";
+  pinModalState.pendingHash = "";
+  if (pinStepKeypadWrap) pinStepKeypadWrap.hidden = false;
+  if (pinRecoveryForm) pinRecoveryForm.hidden = true;
+}
+
+async function _pinKurulumuTamamla(soru = "", cevap = "") {
+  const lang = aktifDil();
+  state.data.settings.budgetLockEnabled = true;
+  state.data.settings.budgetPinHash = pinModalState.pendingHash;
+  if (soru.trim() && cevap.trim() && typeof kurtarmaOzetle === "function") {
+    state.data.settings.budgetRecoveryQ = soru.trim().slice(0, 80);
+    state.data.settings.budgetRecoveryAHash = await kurtarmaOzetle(cevap);
+  } else if (pinModalState.mode === "setup") {
+    state.data.settings.budgetRecoveryQ = "";
+    state.data.settings.budgetRecoveryAHash = "";
+  }
+  if (typeof butceKilidiniAc === "function") butceKilidiniAc();
+  pinPenceresiniKapat();
+  ekraniGuncelle();
+  await pastelAlert({
+    title: t(lang, "budgetLock.sectionTitle"),
+    message: t(lang, "budgetLock.pinSaved"),
+  });
 }
 
 async function _pinModalBasamakEkle(tus) {
   const lang = aktifDil();
+  if (pinModalState.step === "recovery") return;
   if (tus === "back") {
     pinModalState.buffer = pinModalState.buffer.slice(0, -1);
     _pinNoktalariniGuncelle(pinModalDots, pinModalState.buffer.length);
@@ -2932,8 +3092,8 @@ async function _pinModalBasamakEkle(tus) {
     if (pinModalState.mode === "disable") {
       state.data.settings.budgetLockEnabled = false;
       state.data.settings.budgetPinHash = "";
-      state.data.settings.budgetBioEnabled = false;
-      state.data.settings.budgetBioCredId = "";
+      state.data.settings.budgetRecoveryQ = "";
+      state.data.settings.budgetRecoveryAHash = "";
       if (typeof butceKilidiniAc === "function") butceKilidiniAc();
       pinPenceresiniKapat();
       ekraniGuncelle();
@@ -2970,17 +3130,35 @@ async function _pinModalBasamakEkle(tus) {
       }
       return;
     }
-    const yeniHash = await pinOzetle(girilen);
-    state.data.settings.budgetLockEnabled = true;
-    state.data.settings.budgetPinHash = yeniHash;
-    if (typeof butceKilidiniAc === "function") butceKilidiniAc();
-    pinPenceresiniKapat();
-    ekraniGuncelle();
-    await pastelAlert({
-      title: t(lang, "budgetLock.sectionTitle"),
-      message: t(lang, "budgetLock.pinSaved"),
-    });
+    pinModalState.pendingHash = await pinOzetle(girilen);
+    // İlk kurulumda (veya henüz kurtarma sorusu yoksa) kurtarma sorusu adımına geç
+    if (pinModalState.mode === "setup" || !state.data.settings.budgetRecoveryAHash) {
+      pinModalState.step = "recovery";
+      if (pinModalTitle) pinModalTitle.textContent = t(lang, "budgetLock.recoverySetupTitle");
+      if (pinSetupNotice) pinSetupNotice.hidden = false;
+      if (pinStepKeypadWrap) pinStepKeypadWrap.hidden = true;
+      if (pinRecoveryForm) {
+        pinRecoveryForm.hidden = false;
+        if (pinRecoveryQInput) pinRecoveryQInput.value = state.data.settings.budgetRecoveryQ || "";
+        if (pinRecoveryAInput) pinRecoveryAInput.value = "";
+        if (pinRecoveryQInput) pinRecoveryQInput.focus();
+      }
+      return;
+    }
+    await _pinKurulumuTamamla();
   }
+}
+
+if (pinRecoveryForm) {
+  pinRecoveryForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    await _pinKurulumuTamamla(pinRecoveryQInput?.value || "", pinRecoveryAInput?.value || "");
+  });
+}
+if (pinRecoverySkipBtn) {
+  pinRecoverySkipBtn.addEventListener("click", async () => {
+    await _pinKurulumuTamamla("", "");
+  });
 }
 
 if (closePinModalBtn) closePinModalBtn.addEventListener("click", pinPenceresiniKapat);
@@ -2995,6 +3173,16 @@ if (budgetPinKeypad) {
   budgetPinKeypad.addEventListener("click", async (ev) => {
     const btn = ev.target.closest("[data-pin-key]");
     if (!btn) return;
+    const lang = aktifDil();
+    const bekleme = typeof pinKilitBeklemeSaniyesi === "function" ? pinKilitBeklemeSaniyesi() : 0;
+    if (bekleme > 0) {
+      if (budgetPinError) {
+        budgetPinError.textContent = t(lang, "budgetLock.pinCooldown", { sec: bekleme });
+        budgetPinError.hidden = false;
+      }
+      return;
+    }
+
     const tus = btn.dataset.pinKey;
     if (tus === "back") {
       budgetUnlockBuffer = budgetUnlockBuffer.slice(0, -1);
@@ -3018,8 +3206,13 @@ if (budgetPinKeypad) {
         ustBilgiyiGuncelle();
       } else {
         _pinNoktalariniGuncelle(budgetPinDots, 0);
+        const durum = typeof pinHataliDenemeKaydet === "function"
+          ? pinHataliDenemeKaydet()
+          : { locked: false, seconds: 0 };
         if (budgetPinError) {
-          budgetPinError.textContent = t(aktifDil(), "budgetLock.pinWrong");
+          budgetPinError.textContent = durum.locked
+            ? t(lang, "budgetLock.pinCooldown", { sec: durum.seconds })
+            : t(lang, "budgetLock.pinWrong");
           budgetPinError.hidden = false;
         }
       }
@@ -3027,21 +3220,87 @@ if (budgetPinKeypad) {
   });
 }
 
-async function _biyometrikIleAc() {
-  const credId = state.data.settings.budgetBioCredId;
-  if (!credId || typeof biyometrikDogrula !== "function") return;
-  const basarili = await biyometrikDogrula(credId);
-  if (basarili) {
-    budgetUnlockBuffer = "";
-    _pinNoktalariniGuncelle(budgetPinDots, 0);
-    butceKilidiniAc();
-    butceEkraniniCiz();
-    ustBilgiyiGuncelle();
-  }
+async function _sadeceButceVeKilidiSifirla() {
+  const lang = aktifDil();
+  const onay1 = await pastelConfirm({
+    title: t(lang, "budgetLock.forgotResetTitle"),
+    message: t(lang, "budgetLock.forgotResetMsg"),
+  });
+  if (!onay1) return;
+
+  const onay2 = await pastelConfirm({
+    title: t(lang, "budgetLock.forgotResetTitle"),
+    message: t(lang, "budgetLock.forgotResetConfirm2"),
+  });
+  if (!onay2) return;
+
+  // Yalnızca Bütçe verilerini ve kilidi sıfırla; Yapılacaklar, Alışveriş ve Notlar'a hiç dokunma!
+  state.data.budget = varsayilanButceVerisi();
+  state.data.settings.budgetLockEnabled = false;
+  state.data.settings.budgetPinHash = "";
+  state.data.settings.budgetRecoveryQ = "";
+  state.data.settings.budgetRecoveryAHash = "";
+  budgetUI.selectedMonthKey = null;
+  budgetUnlockBuffer = "";
+  _pinNoktalariniGuncelle(budgetPinDots, 0);
+  if (typeof butceKilidiniAc === "function") butceKilidiniAc();
+  ekraniGuncelle();
+  await pastelAlert({
+    title: t(lang, "budgetLock.forgotResetTitle"),
+    message: t(lang, "budgetLock.forgotResetDone"),
+  });
 }
 
-if (budgetBioUnlockBtn) budgetBioUnlockBtn.addEventListener("click", _biyometrikIleAc);
-if (budgetBioTextBtn) budgetBioTextBtn.addEventListener("click", _biyometrikIleAc);
+if (budgetForgotPinBtn) {
+  budgetForgotPinBtn.addEventListener("click", async () => {
+    const lang = aktifDil();
+    const kurtarmaVar = Boolean(
+      state.data.settings.budgetRecoveryQ && state.data.settings.budgetRecoveryAHash
+    );
+    if (kurtarmaVar) {
+      const secim = await pastelChoice({
+        title: t(lang, "budgetLock.forgotPinBtn"),
+        message: t(lang, "budgetLock.forgotChoiceMsg"),
+        options: [
+          { value: "recovery", label: t(lang, "budgetLock.forgotTryRecoveryBtn"), tone: "primary" },
+          { value: "reset", label: t(lang, "budgetLock.forgotResetBtn"), tone: "danger" },
+        ],
+      });
+      if (secim === "recovery") {
+        const cevap = await pastelPrompt({
+          title: t(lang, "budgetLock.recoverySetupTitle"),
+          message: t(lang, "budgetLock.forgotPromptMsg", {
+            question: state.data.settings.budgetRecoveryQ,
+          }),
+          defaultValue: "",
+        });
+        if (!cevap) return;
+        const girilenHash = await kurtarmaOzetle(cevap);
+        if (girilenHash === state.data.settings.budgetRecoveryAHash) {
+          butceKilidiniAc();
+          ekraniGuncelle();
+          await pastelAlert({
+            title: t(lang, "budgetLock.sectionTitle"),
+            message: t(lang, "budgetLock.forgotUnlockedMsg"),
+          });
+          pinPenceresiniAc("setup");
+        } else {
+          await pastelAlert({
+            title: t(lang, "budgetLock.sectionTitle"),
+            message: t(lang, "budgetLock.forgotWrongAnswer"),
+          });
+        }
+        return;
+      }
+      if (secim === "reset") {
+        await _sadeceButceVeKilidiSifirla();
+      }
+      return;
+    }
+
+    await _sadeceButceVeKilidiSifirla();
+  });
+}
 
 if (setupBudgetLockBtn) {
   setupBudgetLockBtn.addEventListener("click", () => {
@@ -3058,31 +3317,40 @@ if (changeBudgetPinBtn) {
 if (disableBudgetLockBtn) {
   disableBudgetLockBtn.addEventListener("click", () => pinPenceresiniAc("disable"));
 }
-if (budgetBioToggle) {
-  budgetBioToggle.addEventListener("change", async (ev) => {
-    const lang = aktifDil();
-    if (!ev.target.checked) {
-      state.data.settings.budgetBioEnabled = false;
-      state.data.settings.budgetBioCredId = "";
-      verileriKaydet();
-      return;
-    }
-    const credId = typeof biyometrikKaydet === "function" ? await biyometrikKaydet() : null;
-    if (!credId) {
-      ev.target.checked = false;
-      await pastelAlert({
-        title: t(lang, "budgetLock.sectionTitle"),
-        message: t(lang, "budgetLock.bioSetupFail"),
-      });
-      return;
-    }
-    state.data.settings.budgetBioEnabled = true;
-    state.data.settings.budgetBioCredId = credId;
-    verileriKaydet();
+
+// ==================== TAKVİM SAAT / HATIRLATMA / TEKRAR PENCERESİ ====================
+function takvimTekrarUfukBilgisiniGuncelle() {
+  if (!calRepeatHorizonHint || !calEventRepeatSelect) return;
+  const lang = aktifDil();
+  const val = calEventRepeatSelect.value || "none";
+  const harita = {
+    daily: "reminders.repeatHorizonDaily",
+    weekly: "reminders.repeatHorizonWeekly",
+    monthly: "reminders.repeatHorizonMonthly",
+    yearly: "reminders.repeatHorizonYearly",
+  };
+  if (harita[val]) {
+    calRepeatHorizonHint.textContent = `ℹ️ ${t(lang, harita[val])}`;
+    calRepeatHorizonHint.hidden = false;
+  } else {
+    calRepeatHorizonHint.hidden = true;
+  }
+}
+
+function takvimKaydiRengiSec(renk) {
+  state.editingCalColor = renk || "";
+  calEventColorBtns.forEach((b) => {
+    b.classList.toggle("is-selected", (b.dataset.calColor || "") === state.editingCalColor);
   });
 }
 
-// ==================== TAKVİM SAAT / HATIRLATMA / TEKRAR PENCERESİ ====================
+calEventColorBtns.forEach((btn) => {
+  btn.addEventListener("click", () => takvimKaydiRengiSec(btn.dataset.calColor || ""));
+});
+if (calEventRepeatSelect) {
+  calEventRepeatSelect.addEventListener("change", takvimTekrarUfukBilgisiniGuncelle);
+}
+
 function takvimKaydiPenceresiniAc(gorev = null) {
   if (!calEventModal) return;
   const lang = aktifDil();
@@ -3100,6 +3368,7 @@ function takvimKaydiPenceresiniAc(gorev = null) {
         ? String(gorev.remindBefore)
         : "";
     calEventRepeatSelect.value = gorev.repeat || "none";
+    takvimKaydiRengiSec(gorev.color || "");
     deleteCalEventBtn.hidden = false;
   } else {
     state.editingCalEventId = null;
@@ -3109,9 +3378,11 @@ function takvimKaydiPenceresiniAc(gorev = null) {
     calEventTimeInput.value = "";
     calEventRemindSelect.value = plusAcik ? "0" : "";
     calEventRepeatSelect.value = "none";
+    takvimKaydiRengiSec("");
     deleteCalEventBtn.hidden = true;
   }
 
+  takvimTekrarUfukBilgisiniGuncelle();
   if (calEventPlusHint) calEventPlusHint.hidden = plusAcik;
   calEventModal.hidden = false;
   calEventTextInput.focus();
@@ -3192,7 +3463,7 @@ if (calEventForm) {
       state.data.todos = takvimKaydiGuncelle(
         state.data.todos,
         state.editingCalEventId,
-        { text, date, time, remindBefore, repeat, idGen: yeniId },
+        { text, date, time, remindBefore, repeat, color: state.editingCalColor, idGen: yeniId },
         kapsam
       );
     } else {
@@ -3202,6 +3473,7 @@ if (calEventForm) {
         time,
         remindBefore,
         repeat,
+        color: state.editingCalColor,
         idGen: yeniId,
       });
       if (calDayInput) calDayInput.value = "";
