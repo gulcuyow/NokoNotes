@@ -34,12 +34,12 @@
 
 | Kod | Başlık | Ana Dosyalar | Durum |
 | --- | --- | --- | --- |
-| `A-01` | Bütçe kilidi aktifken CSV / JSON dışa aktarma bypass'ını kapat | `app.js` | `[ ]` Açık |
-| `A-02` | Bildirim senkronunu yalnızca görevler veya dil değiştiğinde çalıştır | `app.js`, `reminders.js` | `[ ]` Açık |
-| `A-03` | PIN kurtarma cevabındaki sabit `"tr-TR"` küçük harf hatasını düzelt | `budget-lock.js`, `budget.js` | `[ ]` Açık |
-| `A-04` | "Tüm Verileri Sıfırla" akışında PIN sayacı, oturum kilidi ve bildirim temizliği | `app.js`, `budget-lock.js` | `[ ]` Açık |
-| `A-05` | Android geri tuşunda Bütçe detayından dönerken arama kutusunu temizle | `app.js` | `[ ]` Açık |
-| `A-06` | Devir (`carryover`) düzenlemesinde `savedOut` senkronu + statik footer sürümü | `budget.js`, `index.html` | `[ ]` Açık |
+| `A-01` | Bütçe kilidi aktifken CSV / JSON dışa aktarma bypass'ını kapat | `app.js` | `[x]` Tamamlandı |
+| `A-02` | Bildirim senkronunu yalnızca görevler veya dil değiştiğinde çalıştır | `app.js`, `reminders.js` | `[x]` Tamamlandı |
+| `A-03` | PIN kurtarma cevabındaki sabit `"tr-TR"` küçük harf hatasını düzelt | `budget-lock.js`, `budget.js` | `[x]` Tamamlandı |
+| `A-04` | "Tüm Verileri Sıfırla" akışında PIN sayacı, oturum kilidi ve bildirim temizliği | `app.js`, `budget-lock.js` | `[x]` Tamamlandı |
+| `A-05` | Android geri tuşunda Bütçe detayından dönerken arama kutusunu temizle | `app.js` | `[x]` Tamamlandı |
+| `A-06` | Devir (`carryover`) düzenlemesinde `savedOut` senkronu + statik footer sürümü | `budget.js`, `index.html` | `[x]` Tamamlandı |
 
 ### Teknik Detaylar (Antigravity İçin)
 
@@ -77,12 +77,12 @@
 
 | Kod | Başlık | Ana Dosyalar | Durum |
 | --- | --- | --- | --- |
-| `B-01` | Ölü kod & kullanılmayan ~20 `i18n` anahtarını temizle | `i18n.js` | `[ ]` Açık |
-| `B-02` | 5 koyu tema ID tekrarını tek `data-dark="true"` özniteliğine indir | `themes.js`, `app.js`, `style.css`, `index.html` | `[ ]` Açık |
-| `B-03` | JSON & CSV indirme/paylaşma kodunu tek `dosyaIndirVeyaPaylas()` yap | `app.js` | `[ ]` Açık |
-| `B-04` | `ekraniGuncelle()` içinde gereksiz `temayiUygula`/`diliUygula` tekrarını kes | `app.js` | `[ ]` Açık |
-| `B-05` | `REPEAT_HORIZONS.daily` ufkunu 60–90 güne indir (overcode'suz veri koruması) | `reminders.js` | `[ ]` Açık |
-| `B-06` | Harici paketsiz 1 saniyelik `node --test` regresyon kontrolü (`M-15`) | `tests/health.test.js`, `package.json` | `[ ]` Açık |
+| `B-01` | Ölü kod & kullanılmayan ~20 `i18n` anahtarını temizle | `i18n.js` | `[x]` Tamamlandı |
+| `B-02` | 5 koyu tema ID tekrarını tek `data-dark="true"` özniteliğine indir | `themes.js`, `app.js`, `style.css`, `index.html` | `[x]` Tamamlandı |
+| `B-03` | JSON & CSV indirme/paylaşma kodunu tek `dosyaIndirVeyaPaylas()` yap | `app.js` | `[x]` Tamamlandı |
+| `B-04` | `ekraniGuncelle()` içinde gereksiz `temayiUygula`/`diliUygula` tekrarını kes | `app.js` | `[x]` Tamamlandı |
+| `B-05` | `REPEAT_HORIZONS.daily` ufkunu 60–90 güne indir (overcode'suz veri koruması) | `reminders.js` | `[x]` Tamamlandı |
+| `B-06` | Harici paketsiz 1 saniyelik `node --test` regresyon kontrolü (`M-15`) | `tests/health.test.js`, `package.json` | `[x]` Tamamlandı |
 
 ### Teknik Detaylar (Antigravity İçin)
 

@@ -2439,10 +2439,8 @@ button {
 .limit-pct.level-over { color: #8c1733; }
 .limit-pct.level-critical { color: #540b1e; }
 
-[data-theme="night"] .limit-pct.level-over,
-[data-theme="night"] .limit-pct.level-critical,
-[data-theme="halloween"] .limit-pct.level-over,
-[data-theme="halloween"] .limit-pct.level-critical {
+[data-dark="true"] .limit-pct.level-over,
+[data-dark="true"] .limit-pct.level-critical {
   color: #ff6b8b;
 }
 
@@ -3213,7 +3211,7 @@ button {
   color: var(--text-main);
 }
 
-[data-theme="night"] .note-tool-chip {
+[data-dark="true"] .note-tool-chip {
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.16);
 }
@@ -3945,11 +3943,7 @@ body.is-reordering {
 }
 
 /* ==================== KOYU TEMA SELECT KONTRASTI, KLAVYE ALT MENÜ VE iPHONE UYUMU ==================== */
-[data-theme="night"],
-[data-theme="nightsky"],
-[data-theme="space"],
-[data-theme="halloween"],
-[data-theme="is_iceland"] {
+[data-dark="true"] {
   color-scheme: dark;
 }
 
@@ -4388,11 +4382,7 @@ body.keyboard-open .bottom-nav {
 }
 
 /* Koyu temalarda time input ikon okunaklılığı */
-[data-theme="night"] input[type="time"],
-[data-theme="nightsky"] input[type="time"],
-[data-theme="space"] input[type="time"],
-[data-theme="halloween"] input[type="time"],
-[data-theme="is_iceland"] input[type="time"] {
+[data-dark="true"] input[type="time"] {
   color: var(--text-main);
   -webkit-text-fill-color: var(--text-main);
   color-scheme: dark;
@@ -4523,47 +4513,27 @@ body.keyboard-open .bottom-nav {
   border-left: 4px solid #8663c7;
 }
 
-[data-theme="night"] .list-card[data-todo-color="yellow"],
-[data-theme="nightsky"] .list-card[data-todo-color="yellow"],
-[data-theme="space"] .list-card[data-todo-color="yellow"],
-[data-theme="halloween"] .list-card[data-todo-color="yellow"],
-[data-theme="is_iceland"] .list-card[data-todo-color="yellow"] {
+[data-dark="true"] .list-card[data-todo-color="yellow"] {
   background: rgba(212, 160, 23, 0.18);
   border-color: rgba(212, 160, 23, 0.38);
 }
 
-[data-theme="night"] .list-card[data-todo-color="mint"],
-[data-theme="nightsky"] .list-card[data-todo-color="mint"],
-[data-theme="space"] .list-card[data-todo-color="mint"],
-[data-theme="halloween"] .list-card[data-todo-color="mint"],
-[data-theme="is_iceland"] .list-card[data-todo-color="mint"] {
+[data-dark="true"] .list-card[data-todo-color="mint"] {
   background: rgba(60, 155, 114, 0.18);
   border-color: rgba(60, 155, 114, 0.38);
 }
 
-[data-theme="night"] .list-card[data-todo-color="blue"],
-[data-theme="nightsky"] .list-card[data-todo-color="blue"],
-[data-theme="space"] .list-card[data-todo-color="blue"],
-[data-theme="halloween"] .list-card[data-todo-color="blue"],
-[data-theme="is_iceland"] .list-card[data-todo-color="blue"] {
+[data-dark="true"] .list-card[data-todo-color="blue"] {
   background: rgba(63, 127, 196, 0.2);
   border-color: rgba(63, 127, 196, 0.42);
 }
 
-[data-theme="night"] .list-card[data-todo-color="peach"],
-[data-theme="nightsky"] .list-card[data-todo-color="peach"],
-[data-theme="space"] .list-card[data-todo-color="peach"],
-[data-theme="halloween"] .list-card[data-todo-color="peach"],
-[data-theme="is_iceland"] .list-card[data-todo-color="peach"] {
+[data-dark="true"] .list-card[data-todo-color="peach"] {
   background: rgba(209, 116, 71, 0.19);
   border-color: rgba(209, 116, 71, 0.4);
 }
 
-[data-theme="night"] .list-card[data-todo-color="lilac"],
-[data-theme="nightsky"] .list-card[data-todo-color="lilac"],
-[data-theme="space"] .list-card[data-todo-color="lilac"],
-[data-theme="halloween"] .list-card[data-todo-color="lilac"],
-[data-theme="is_iceland"] .list-card[data-todo-color="lilac"] {
+[data-dark="true"] .list-card[data-todo-color="lilac"] {
   background: rgba(134, 99, 199, 0.2);
   border-color: rgba(134, 99, 199, 0.42);
 }

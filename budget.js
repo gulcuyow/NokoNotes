@@ -218,7 +218,11 @@ function butceVerisiniDogrula(raw) {
       let item = s;
       if (!item.defaultKey && eskiEtiketEslesme[item.id]) {
         const info = eskiEtiketEslesme[item.id];
-        if (info.names.includes((item.label || "").trim().toLocaleLowerCase("tr-TR"))) {
+        const hamAd = (item.label || "").trim();
+        if (
+          info.names.includes(hamAd.toLowerCase()) ||
+          info.names.includes(hamAd.toLocaleLowerCase("tr-TR"))
+        ) {
           item = { ...item, defaultKey: info.key };
         }
       }
@@ -1636,15 +1640,32 @@ function kumbaraPenceresiniKapat() {
   budgetUI.editingVaultId = null;
 }
 
+// Devir (carryover) işlemi düzenlendiğinde kaynak ayın savedOut tutarını senkron tutar (A-06)
+function devirDuzenlemedeSavedOutGuncelle(months, tx, eskiTutar, eskiKategori, yeniTutar, yeniKategori) {
+  if (!months || !tx || !tx.carryoverFromMonth || !months[tx.carryoverFromMonth]) return;
+  const kaynakMeta = months[tx.carryoverFromMonth];
+  const mevcut = Number(kaynakMeta.savedOut) || 0;
+  if (eskiKategori === "carryover" && yeniKategori === "carryover") {
+    const fark = (Number(yeniTutar) || 0) - (Number(eskiTutar) || 0);
+    kaynakMeta.savedOut = Math.max(0, Math.round((mevcut + fark) * 100) / 100);
+  } else if (eskiKategori === "carryover" && yeniKategori !== "carryover") {
+    kaynakMeta.savedOut = Math.max(0, Math.round((mevcut - (Number(eskiTutar) || 0)) * 100) / 100);
+    delete tx.carryoverFromMonth;
+  }
+}
+
+// Ortak Bütçe ay detayından Aylar görünümüne dönüş yardımcısı (buton + Android geri tuşu — A-05)
+function butceAylarinaDon() {
+  budgetUI.selectedMonthKey = null;
+  if (typeof state !== "undefined") state.searchQuery = "";
+  if (typeof searchInput !== "undefined" && searchInput) searchInput.value = "";
+  ekraniGuncelle();
+}
+
 // ==================== BÜTÇE OLAYLARINI BAĞLAMA ====================
 
 function butceOlaylariniBagla() {
-  document.getElementById("budget-back-btn").addEventListener("click", () => {
-    budgetUI.selectedMonthKey = null;
-    state.searchQuery = "";
-    searchInput.value = "";
-    ekraniGuncelle();
-  });
+  document.getElementById("budget-back-btn").addEventListener("click", butceAylarinaDon);
 
   // Ay Ekle
   document.getElementById("open-month-modal").addEventListener("click", ayEklePenceresiniAc);
@@ -1884,9 +1905,23 @@ function butceOlaylariniBagla() {
     const newMonthKey = dateISO.slice(0, 7);
     ayiGarantile(newMonthKey);
 
-    tx.amount = Math.round(tutar * 100) / 100;
+    const eskiTutar = Number(tx.amount) || 0;
+    const eskiKategori = tx.category;
+    const yeniTutar = Math.round(tutar * 100) / 100;
+    const yeniKategori = document.getElementById("edit-tx-category").value;
+
+    devirDuzenlemedeSavedOutGuncelle(
+      state.data.budget.months,
+      tx,
+      eskiTutar,
+      eskiKategori,
+      yeniTutar,
+      yeniKategori
+    );
+
+    tx.amount = yeniTutar;
     tx.note = document.getElementById("edit-tx-note").value.trim();
-    tx.category = document.getElementById("edit-tx-category").value;
+    tx.category = yeniKategori;
     tx.dateISO = dateISO;
     tx.monthKey = newMonthKey;
     tx.createdAt = tarihEtiketi(dateISO);

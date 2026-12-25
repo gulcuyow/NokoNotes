@@ -423,10 +423,11 @@ function pastelDialogAc({ mode, title, message, defaultValue = "", inputType = "
       options.forEach((opt) => {
         const btn = document.createElement("button");
         btn.type = "button";
+        const stil = opt.variant || opt.tone || "primary";
         const cls =
-          opt.variant === "danger"
+          stil === "danger"
             ? "btn-danger"
-            : opt.variant === "ghost"
+            : stil === "ghost" || stil === "secondary"
             ? "btn-secondary"
             : "btn-primary btn-todo";
         btn.className = `${cls} dialog-choice-btn`;
@@ -634,7 +635,10 @@ const THEME_STATUS_COLORS = {
   winter: "#FDF6F2",
 };
 
-function temayiUygula() {
+let sonTemaImzasi = null;
+let sonUygulananDil = null;
+
+function temayiUygula(zorla = false) {
   let tema = state.previewThemeId
     ? temayiNormalizeEt(state.previewThemeId)
     : temayiNormalizeEt(state.data.settings.theme);
@@ -643,9 +647,20 @@ function temayiUygula() {
     tema = "day";
   }
 
+  const fontSize = state.data.settings.fontSize || "normal";
+  const koyuMu = typeof temaKoyuMu === "function" ? temaKoyuMu(tema) : tema === "night";
+  const temaImza = `${tema}|${fontSize}|${koyuMu ? 1 : 0}`;
+  if (!zorla && temaImza === sonTemaImzasi) return;
+  sonTemaImzasi = temaImza;
+
+  const koyuDeger = koyuMu ? "true" : "false";
+  document.documentElement.dataset.dark = koyuDeger;
+  document.body.dataset.dark = koyuDeger;
+  document.body.style.removeProperty("background-color");
+  appShell.dataset.dark = koyuDeger;
   document.body.dataset.theme = tema;
   appShell.dataset.theme = tema;
-  document.documentElement.dataset.fontSize = state.data.settings.fontSize || "normal";
+  document.documentElement.dataset.fontSize = fontSize;
   const metaTheme = document.getElementById("meta-theme-color");
   let dinamikBg = null;
   if (typeof dinamikTemaUygula === "function") {
@@ -656,8 +671,11 @@ function temayiUygula() {
   }
 }
 
-function diliUygula() {
+function diliUygula(zorla = false) {
   const lang = aktifDil();
+  if (!zorla && lang === sonUygulananDil) return;
+  sonUygulananDil = lang;
+
   document.documentElement.lang = lang;
   document.title = t(lang, "pageTitle", { brand: APP_BRAND_NAME });
   if (appVersionFooter) {
@@ -730,18 +748,28 @@ function akilliSiralamaUygula(sekmeId) {
 // ==================== EKRANI GÜNCELLEME (RENDER) ====================
 
 let bildirimSyncZamanlayici = null;
-function bildirimSenkronunuPlanla() {
+let sonBildirimImzasi = null;
+function bildirimSenkronunuPlanla(zorla = false) {
   if (typeof takvimBildirimleriniSenkronizeEt !== "function") return;
+  const lang = aktifDil();
+  const yeniImza =
+    typeof bildirimImzasiUret === "function"
+      ? bildirimImzasiUret(state.data.todos, lang)
+      : null;
+  if (!zorla && yeniImza !== null && yeniImza === sonBildirimImzasi) {
+    return;
+  }
+  sonBildirimImzasi = yeniImza;
   clearTimeout(bildirimSyncZamanlayici);
   bildirimSyncZamanlayici = setTimeout(() => {
     takvimBildirimleriniSenkronizeEt(state.data.todos, aktifDil());
   }, 120);
 }
 
-function ekraniGuncelle() {
+function ekraniGuncelle({ full = false } = {}) {
   verileriKaydet();
-  temayiUygula();
-  diliUygula();
+  temayiUygula(full);
+  diliUygula(full);
   ustBilgiyiGuncelle();
   altMenuyuCiz();
 
@@ -2646,7 +2674,53 @@ resetTabOrderBtn.addEventListener("click", () => {
 
 // ==================== VERİ YEDEKLEME (YALNIZCA KULLANICININ CİHAZINDA) ====================
 
+// Bütçe kilidi aktifken Profil'den JSON yedek veya CSV dışa aktarma bypass'ını önler (A-01)
+async function butceDisaAktarimEngelliMi() {
+  if (typeof butceKilitliMi === "function" && butceKilitliMi(state.data.settings)) {
+    const lang = aktifDil();
+    await pastelAlert({
+      title: t(lang, "backup.sectionTitle"),
+      message: t(lang, "backup.budgetLockedExportWarn"),
+    });
+    return true;
+  }
+  return false;
+}
+
+// Ortak dosya indirme / yerel paylaşım yardımcısı (JSON & CSV tek kaynaktan — B-03)
+async function dosyaIndirVeyaPaylas({ fileName, content, mimeType }) {
+  const cap = window.Capacitor;
+  if (cap?.isNativePlatform?.() && cap.Plugins?.Filesystem && cap.Plugins?.Share) {
+    try {
+      const yazilan = await cap.Plugins.Filesystem.writeFile({
+        path: fileName,
+        data: content,
+        directory: "CACHE",
+        encoding: "utf8",
+      });
+      await cap.Plugins.Share.share({
+        title: fileName,
+        url: yazilan.uri,
+      });
+      return;
+    } catch (err) {
+      console.warn("Yerel dosya paylaşımı iptal edildi veya hata verdi:", err);
+    }
+  }
+
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 exportBackupBtn.addEventListener("click", async () => {
+  if (await butceDisaAktarimEngelliMi()) return;
   const tarih = new Date().toISOString().slice(0, 10);
   const dosyaAdi = `nokonotes-backup-${tarih}.json`;
   const paket = {
@@ -2655,38 +2729,11 @@ exportBackupBtn.addEventListener("click", async () => {
     exportedAt: new Date().toISOString(),
     data: state.data,
   };
-  const jsonMetin = JSON.stringify(paket, null, 2);
-
-  // Android / iOS yerel uygulamasında dosyayı önbelleğe yazıp sistem Paylaş menüsünü aç
-  const cap = window.Capacitor;
-  if (cap?.isNativePlatform?.() && cap.Plugins?.Filesystem && cap.Plugins?.Share) {
-    try {
-      const yazilan = await cap.Plugins.Filesystem.writeFile({
-        path: dosyaAdi,
-        data: jsonMetin,
-        directory: "CACHE",
-        encoding: "utf8",
-      });
-      await cap.Plugins.Share.share({
-        title: dosyaAdi,
-        url: yazilan.uri,
-      });
-      return;
-    } catch (err) {
-      console.warn("Yerel yedek paylaşımı iptal edildi veya hata verdi:", err);
-    }
-  }
-
-  // Bilgisayar ve mobil tarayıcı için doğrudan dosya indirme
-  const blob = new Blob([jsonMetin], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = dosyaAdi;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  await dosyaIndirVeyaPaylas({
+    fileName: dosyaAdi,
+    content: JSON.stringify(paket, null, 2),
+    mimeType: "application/json",
+  });
 });
 
 importBackupBtn.addEventListener("click", () => {
@@ -2696,6 +2743,7 @@ importBackupBtn.addEventListener("click", () => {
 
 if (exportExcelBtn) {
   exportExcelBtn.addEventListener("click", async () => {
+    if (await butceDisaAktarimEngelliMi()) return;
     const lang = aktifDil();
     const txs = state.data.budget?.transactions || [];
     if (txs.length === 0) {
@@ -2744,31 +2792,11 @@ if (exportExcelBtn) {
 
     const csvMetin = "\uFEFF" + satirlar.join("\r\n");
     const tarih = new Date().toISOString().slice(0, 10);
-    const dosyaAdi = `nokonotes-budget-${tarih}.csv`;
-
-    const cap = window.Capacitor;
-    if (cap?.isNativePlatform?.() && cap.Plugins?.Filesystem && cap.Plugins?.Share) {
-      try {
-        const yazilan = await cap.Plugins.Filesystem.writeFile({
-          path: dosyaAdi,
-          data: csvMetin,
-          directory: "CACHE",
-          encoding: "utf8",
-        });
-        await cap.Plugins.Share.share({ title: dosyaAdi, url: yazilan.uri });
-        return;
-      } catch (_) {}
-    }
-
-    const blob = new Blob([csvMetin], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = dosyaAdi;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    await dosyaIndirVeyaPaylas({
+      fileName: `nokonotes-budget-${tarih}.csv`,
+      content: csvMetin,
+      mimeType: "text/csv;charset=utf-8;",
+    });
   });
 }
 
@@ -2797,9 +2825,11 @@ importBackupFile.addEventListener("change", (event) => {
 
       state.data = temizVeri;
       verileriKaydet();
+      if (typeof butceyiTekrarKilitle === "function") butceyiTekrarKilitle();
       budgetUI.selectedMonthKey = null;
       state.activeShoppingListId = state.data.shoppingLists[0]?.id || "sl-market";
-      ekraniGuncelle();
+      sonBildirimImzasi = null;
+      ekraniGuncelle({ full: true });
       await pastelAlert({
         title: t(aktifDil(), "backup.sectionTitle"),
         message: t(aktifDil(), "backup.importSuccess"),
@@ -2823,22 +2853,35 @@ resetAllDataBtn.addEventListener("click", async () => {
   });
   if (!onay) return;
   localStorage.removeItem(STORAGE_KEY);
+  if (typeof pinDenemeleriSifirla === "function") pinDenemeleriSifirla();
+  if (typeof butceyiTekrarKilitle === "function") butceyiTekrarKilitle();
+  budgetUnlockBuffer = "";
+  _pinNoktalariniGuncelle(budgetPinDots, 0);
   state.data = varsayilanVerilerOlustur(lang);
   budgetUI.selectedMonthKey = null;
   state.activeShoppingListId = state.data.shoppingLists[0]?.id || "sl-market";
+  sonTemaImzasi = null;
+  sonUygulananDil = null;
+  sonBildirimImzasi = null;
   sekmeyeGec(state.data.settings.tabOrder[0] || "todo");
 });
 
 // Sayfa kapatılırken son değişikliklerin kaydedildiğinden emin ol
 window.addEventListener("beforeunload", verileriKaydet);
 
-// Android telefon geri tuşu (açık pencere varsa kapat, Bütçe detayından Aylar'a dön — M-03)
+// Android telefon geri tuşu (açık pencere varsa kapat, Bütçe detayından Aylar'a dön — M-03 / A-05)
 if (window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.App) {
   window.Capacitor.Plugins.App.addListener("backButton", () => {
     if (acikModaliKapat()) return;
     if (state.activeTab === "budget" && budgetUI.selectedMonthKey) {
-      budgetUI.selectedMonthKey = null;
-      ekraniGuncelle();
+      if (typeof butceAylarinaDon === "function") {
+        butceAylarinaDon();
+      } else {
+        budgetUI.selectedMonthKey = null;
+        state.searchQuery = "";
+        searchInput.value = "";
+        ekraniGuncelle();
+      }
       return;
     }
     if (state.activeTab === "shopping") {
@@ -3047,7 +3090,7 @@ async function _pinKurulumuTamamla(soru = "", cevap = "") {
   state.data.settings.budgetPinHash = pinModalState.pendingHash;
   if (soru.trim() && cevap.trim() && typeof kurtarmaOzetle === "function") {
     state.data.settings.budgetRecoveryQ = soru.trim().slice(0, 80);
-    state.data.settings.budgetRecoveryAHash = await kurtarmaOzetle(cevap);
+    state.data.settings.budgetRecoveryAHash = await kurtarmaOzetle(cevap, aktifLocale());
   } else if (pinModalState.mode === "setup") {
     state.data.settings.budgetRecoveryQ = "";
     state.data.settings.budgetRecoveryAHash = "";
@@ -3275,8 +3318,11 @@ if (budgetForgotPinBtn) {
           defaultValue: "",
         });
         if (!cevap) return;
-        const girilenHash = await kurtarmaOzetle(cevap);
-        if (girilenHash === state.data.settings.budgetRecoveryAHash) {
+        const eslesti =
+          typeof kurtarmaCevabiDogrula === "function"
+            ? await kurtarmaCevabiDogrula(cevap, state.data.settings.budgetRecoveryAHash, aktifLocale())
+            : (await kurtarmaOzetle(cevap, aktifLocale())) === state.data.settings.budgetRecoveryAHash;
+        if (eslesti) {
           butceKilidiniAc();
           ekraniGuncelle();
           await pastelAlert({

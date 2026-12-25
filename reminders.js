@@ -9,9 +9,9 @@ const MAX_NATIVE_SCHEDULED = 50; // iOS 64 bekleyen bildirim sınırına tam uyu
 const REMINDER_LEAD_OPTIONS = [null, 0, 15, 60, 1440];
 const REPEAT_OPTIONS = ["none", "daily", "weekly", "monthly", "yearly"];
 
-// Uzun soluklu ama telefonu yormayan tekrar ufukları
+// Uzun soluklu ama telefonu yormayan tekrar ufukları (B-05: günlük 90 gün, son günde yenileme rozeti)
 const REPEAT_HORIZONS = {
-  daily: 365,   // 1 yıl (her gün)
+  daily: 90,    // 3 ay (90 gün)
   weekly: 52,   // 1 yıl (52 hafta)
   monthly: 24,  // 2 yıl (24 ay)
   yearly: 5,    // 5 yıl (doğum günü, yıl dönümü vb.)
@@ -301,6 +301,18 @@ async function bildirimIzniIste(lang = "tr") {
 function _webZamanlayicilariTemizle() {
   webBildirimZamanlayicilar.forEach((id) => clearTimeout(id));
   webBildirimZamanlayicilar = [];
+}
+
+// Aktif bildirim adaylarından hafif imza üretir; ilgisiz tıklamalarda gereksiz native IPC'yi önler (A-02)
+function bildirimImzasiUret(todos, lang = "tr") {
+  const parcalar = [];
+  (todos || []).forEach((g) => {
+    if (!g || g.done || !g.date || !g.time) return;
+    if (g.remindBefore === null || g.remindBefore === undefined || g.remindBefore === "") return;
+    parcalar.push(`${g.id}|${g.date}|${g.time}|${g.remindBefore}|${g.text || ""}`);
+  });
+  parcalar.sort();
+  return `${lang}::${parcalar.join(";;")}`;
 }
 
 async function takvimBildirimleriniSenkronizeEt(todos, lang = "tr") {

@@ -27,8 +27,8 @@ Bu dosya, [README.md](README.md) içindeki mentor önerilerinin teknik karşıl�
 | `M-11` | 🟡 Öncelik 2 | CI hızlandırma, dakika tasarrufu, DRY ortak kurulum & kalite kapısı | `.github/workflows/*.yml`, `scripts/` | `[ ]` Açık |
 | `M-12` | 🟢 Öncelik 3 | Tek kaynaktan (`package.json`) sürüm senkronizasyonu | `scripts/`, `package.json`, `app.js`, `sw.js`, `index.html` | `[ ]` Açık |
 | `M-13` | 🟢 Öncelik 3 | `package-lock.json` commit + CI'da `npm ci` ve npm cache | `package-lock.json`, `.github/workflows/*.yml` | `[ ]` Açık |
-| `M-14` | 🟢 Öncelik 3 | `ekraniGuncelle()` hedefli/kısmi yeniden çizim | `app.js`, `budget.js` | `[ ]` Açık |
-| `M-15` | 🟢 Öncelik 3 | Ölü kod temizliği + sıfır bağımlılıklı `node --test` kontrolü | `i18n.js`, `tests/` | `[ ]` Açık |
+| `M-14` | 🟢 Öncelik 3 | `ekraniGuncelle()` hedefli/kısmi yeniden çizim | `app.js`, `budget.js` | `[x]` Tamamlandı |
+| `M-15` | 🟢 Öncelik 3 | Ölü kod temizliği + sıfır bağımlılıklı `node --test` kontrolü | `i18n.js`, `tests/` | `[x]` Tamamlandı |
 | `M-16` | 🟢 Öncelik 3 | Kademeli Clean Code & SOLID mimari sadeleştirme | `app.js`, `budget.js`, `index.html`, `scripts/prepare-web.js`, `sw.js` | `[ ]` Açık |
 | `M-17` | 🟢 Öncelik 3 | "NokoNotes Plus" özellik kapısı (`FEATURE_CATALOG` + `BillingAdapter` — SOLID) | yeni `entitlements.js`, `index.html`, `i18n.js`, `scripts/prepare-web.js`, `sw.js` | `[x]` Tamamlandı |
 

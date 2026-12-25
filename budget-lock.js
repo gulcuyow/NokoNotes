@@ -35,10 +35,24 @@ async function pinOzetle(pinStr) {
   return _metinOzetle(`nokonotes-pin-v1::${String(pinStr)}`);
 }
 
-async function kurtarmaOzetle(cevapStr) {
-  const temiz = String(cevapStr || "").trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
-  if (!temiz) return "";
+async function kurtarmaOzetle(cevapStr, locale = "") {
+  const ham = String(cevapStr || "").trim().replace(/\s+/g, " ");
+  if (!ham) return "";
+  const trMi = typeof locale === "string" && locale.toLowerCase().startsWith("tr");
+  const temiz = trMi ? ham.toLocaleLowerCase("tr-TR") : ham.toLowerCase();
   return _metinOzetle(`nokonotes-recovery-v1::${temiz}`);
+}
+
+// Aktif dile göre doğrular; eski sürümden ("tr-TR" sabitli) kayıtlı cevaplarla geriye uyumludur (A-03)
+async function kurtarmaCevabiDogrula(cevapStr, kayitliHash, locale = "") {
+  if (!kayitliHash || !String(cevapStr || "").trim()) return false;
+  const birincil = await kurtarmaOzetle(cevapStr, locale);
+  if (birincil === kayitliHash) return true;
+  if (!(typeof locale === "string" && locale.toLowerCase().startsWith("tr"))) {
+    const eskiTr = await kurtarmaOzetle(cevapStr, "tr-TR");
+    if (eskiTr === kayitliHash) return true;
+  }
+  return false;
 }
 
 function _guardOku() {

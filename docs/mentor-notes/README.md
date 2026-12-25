@@ -84,10 +84,10 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
 - [ ] **`M-13` · Arka plan paket sürümlerini sabitle**  
   *Ne olur?* Uygulamayı telefona paketleyen yardımcı araçların sürümleri kilitli olmadığı için bir gün dışarıda çıkan yeni bir güncelleme derlemeyi habersiz bozabilir. Sürümleri sabitlemek her zaman aynı güvenli sonucu verir ve derlemeyi de hızlandırır.
 
-- [ ] **`M-14` · Kayıtlar çoğaldıkça uygulamanın aynı hızda kalmasını sağla**  
+- [x] **`M-14` · Kayıtlar çoğaldıkça uygulamanın aynı hızda kalmasını sağla** *(aktif sekme çizimi + gereksiz tema/dil DOM tarama koruması tamamlandı)*  
   *Ne olur?* Şu an tek bir göreve tik atıldığında bile arka plandaki tüm sekmeler sıfırdan yenileniyor. Aylar ve notlar biriktikçe uygulamanın hep akıcı kalması için sadece açık olan ekranın yenilenmesi yeterli.
 
-- [ ] **`M-15` · Kullanılmayan eski kodları temizle ve otomatik kontrol ekle**  
+- [x] **`M-15` · Kullanılmayan eski kodları temizle ve otomatik kontrol ekle** *(ölü kod temizliği + `npm test` tamamlandı)*  
   *Ne olur?* İlk sürümden kalma artık kullanılmayan örnek metinler temizlenir. Ayrıca Antigravity'nin her değişiklikten sonra 1 saniyede çalıştırabileceği ufak bir otomatik kontrol eklenirse, yeni bir şey eklerken bütçe hesaplarının veya 8 dilin bozulmadığı anında anlaşılır.
 
 - [ ] **`M-16` · Büyük dosyaları kademeli olarak düzenli parçalara ayır (Temiz Kod & SOLID)**  

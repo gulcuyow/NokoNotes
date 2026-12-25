@@ -5,6 +5,7 @@
   "description": "Sade, reklamsız ve çevrimdışı not defteri, akıllı alışveriş listesi, mini takvim ve kişisel bütçe defteri",
   "private": true,
   "scripts": {
+    "test": "node --test tests/*.test.js",
     "prepare:web": "node scripts/prepare-web.js",
     "configure:android": "node scripts/configure-android-release.js"
   },
