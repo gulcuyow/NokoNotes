@@ -3,8 +3,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const versionName = pkg.version || '2.4.0';
-const versionCode = Number(pkg.versionCode) || 9;
+const versionName = pkg.version || '1.0.0';
+const versionCode = Number(pkg.versionCode) || 10;
 const shouldConfigureReleaseSigning =
   Boolean(process.env.KEYSTORE_PATH) || process.env.CONFIGURE_RELEASE_SIGNING === 'true';
 

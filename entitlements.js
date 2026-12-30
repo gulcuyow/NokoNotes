@@ -5,7 +5,7 @@
 // Mağaza ilk çıkış ("v1.0 Sade Ücretsiz") anahtarı:
 // true  -> Plus temaları, Bütçe Kilidi, Takvim Hatırlatma ve 4+ Alışveriş Listesi görünür (test & v1.1)
 // false -> Tüm Plus rozetleri/kilitleri/test modu gizlenir, yalnızca ücretsiz özellikler görünür (v1.0 mağaza)
-const PLUS_ENABLED = true;
+const PLUS_ENABLED = false;
 
 const PLUS_STORAGE_KEY = "nokonotes_plus_test_v1";
 

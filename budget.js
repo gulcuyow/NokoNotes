@@ -1880,13 +1880,17 @@ function butceOlaylariniBagla() {
         }
       }
     } else {
+      const baslangic = Math.max(0, Math.round(girilen * 100) / 100);
       state.data.budget.savings.push({
         id: yeniId("sv"),
         icon: budgetUI.selectedVaultIcon,
         label,
         unit: unit || aktifParaBirimi().symbol,
-        amount: Math.max(0, Math.round(girilen * 100) / 100),
+        amount: baslangic,
       });
+      if (!state.data.settings.hideVaultTip && baslangic > 0) {
+        budgetUI.vaultTipType = "increased";
+      }
     }
 
     kumbaraPenceresiniKapat();

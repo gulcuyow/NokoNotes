@@ -214,8 +214,8 @@ const TRANSLATIONS = {
       vaultQuickAdd: "+ Ekle",
       vaultQuickSub: "− Düş",
       vaultQuickZero: "0'la",
-      vaultTipIncreased: "💡 Kumbarana ekleme yaptın. Aylık bütçenden de düşmek istersen ilgili aya \"🏦 Birikim\" gideri ekleyebilirsin.",
-      vaultTipDecreased: "💡 Kumbarandan tutar çıkardın. Çektiğin veya bozdurduğun tutarı bu ay kullanacaksan \"Gelir\" olarak eklemeyi unutma.",
+      vaultTipIncreased: "💡 Kumbaranda değişiklik yaptın — aylık bütçene de yansıtmak istersen ilgili aya Gelir/Gider olarak eklemeyi unutma.",
+      vaultTipDecreased: "💡 Kumbaranda değişiklik yaptın — aylık bütçene de yansıtmak istersen ilgili aya Gelir/Gider olarak eklemeyi unutma.",
       vaultTipDontShow: "Bir daha gösterme",
       defaultVaults: {
         emergency: "Acil Durum",
@@ -389,7 +389,7 @@ const TRANSLATIONS = {
     plus: {
       badge: "✨ NokoNotes Plus",
       title: "NokoNotes Plus",
-      subtitle: "Reklamsız ve aboneliksiz — tüm özel temalar ve Bütçe Kilidi ömür boyu senin.",
+      subtitle: "Reklamsız — aylık veya yıllık planla tüm özel temalar, sınırsız listeler, hatırlatmalar ve Bütçe Kilidi tüm yıl senin.",
       featThemes: "🎨 35+ Özel & Dünya Ülkeleri Teması",
       featLock: "🔒 Bütçe Kilidi (4 Haneli PIN + Kurtarma)",
       featReminders: "🔔 Takvim Saat, Tekrar & Telefon Bildirimleri",
@@ -622,8 +622,8 @@ const TRANSLATIONS = {
       vaultQuickAdd: "+ Add",
       vaultQuickSub: "− Spend",
       vaultQuickZero: "Set 0",
-      vaultTipIncreased: "💡 You added to your savings jar. To deduct it from your monthly budget too, add a \"🏦 Savings\" expense for that month.",
-      vaultTipDecreased: "💡 You withdrew from your savings jar. If you plan to spend it this month, remember to log it as \"Income\".",
+      vaultTipIncreased: "💡 You updated your savings jar — remember to log it as Income/Expense in your monthly budget if needed.",
+      vaultTipDecreased: "💡 You updated your savings jar — remember to log it as Income/Expense in your monthly budget if needed.",
       vaultTipDontShow: "Don't show again",
       defaultVaults: {
         emergency: "Emergency Fund",
@@ -797,7 +797,7 @@ const TRANSLATIONS = {
     plus: {
       badge: "✨ NokoNotes Plus",
       title: "NokoNotes Plus",
-      subtitle: "Ad-free and no subscriptions — unlock all custom themes and Budget Lock for life.",
+      subtitle: "Ad-free — enjoy all custom themes, unlimited lists, reminders, and Budget Lock all year with flexible monthly or yearly plans.",
       featThemes: "🎨 35+ Custom & World Country Themes",
       featLock: "🔒 Budget Lock (4-Digit PIN + Recovery)",
       featReminders: "🔔 Calendar Time, Repeat & Phone Reminders",
@@ -1030,8 +1030,8 @@ const TRANSLATIONS = {
       vaultQuickAdd: "+ Plus",
       vaultQuickSub: "− Abziehen",
       vaultQuickZero: "Auf 0",
-      vaultTipIncreased: "💡 Du hast etwas gespart. Wenn es auch vom Monatsbudget abgehen soll, trage es dort als Ausgabe „🏦 Sparen“ ein.",
-      vaultTipDecreased: "💡 Du hast etwas aus dem Spartopf entnommen. Falls du den Betrag diesen Monat nutzt, trage ihn als „Einnahme“ ein.",
+      vaultTipIncreased: "💡 Du hast deinen Spartopf geändert — vergiss nicht, es bei Bedarf im Monatsbudget als Einnahme/Ausgabe einzutragen.",
+      vaultTipDecreased: "💡 Du hast deinen Spartopf geändert — vergiss nicht, es bei Bedarf im Monatsbudget als Einnahme/Ausgabe einzutragen.",
       vaultTipDontShow: "Nicht mehr anzeigen",
       defaultVaults: {
         emergency: "Notgroschen",
@@ -1205,7 +1205,7 @@ const TRANSLATIONS = {
     plus: {
       badge: "✨ NokoNotes Plus",
       title: "NokoNotes Plus",
-      subtitle: "Ohne Werbung & ohne Abo — alle Spezialthemen und Budget-Sperre dauerhaft freischalten.",
+      subtitle: "Ohne Werbung — alle Spezialthemen, unbegrenzte Listen, Erinnerungen und Budget-Sperre das ganze Jahr flexibel im Monats- oder Jahresabo.",
       featThemes: "🎨 35+ Spezial- & Welt-Themen",
       featLock: "🔒 Budget-Sperre (4-stellige PIN + Wiederherstellung)",
       featReminders: "🔔 Kalender-Uhrzeit, Wiederholung & Benachrichtigungen",
@@ -1438,8 +1438,8 @@ const TRANSLATIONS = {
       vaultQuickAdd: "+ Ajouter",
       vaultQuickSub: "− Retirer",
       vaultQuickZero: "Mettre à 0",
-      vaultTipIncreased: "💡 Vous avez ajouté à votre tirelire. Pour le déduire aussi du budget du mois, ajoutez une dépense « 🏦 Épargne ».",
-      vaultTipDecreased: "💡 Vous avez retiré de votre tirelire. Si vous utilisez ce montant ce mois-ci, pensez à l'ajouter en « Revenu ».",
+      vaultTipIncreased: "💡 Vous avez modifié votre tirelire — pensez à l'ajouter en Revenu/Dépense dans votre budget mensuel si besoin.",
+      vaultTipDecreased: "💡 Vous avez modifié votre tirelire — pensez à l'ajouter en Revenu/Dépense dans votre budget mensuel si besoin.",
       vaultTipDontShow: "Ne plus afficher",
       defaultVaults: {
         emergency: "Fonds d'urgence",
@@ -1613,7 +1613,7 @@ const TRANSLATIONS = {
     plus: {
       badge: "✨ NokoNotes Plus",
       title: "NokoNotes Plus",
-      subtitle: "Sans pub et sans abonnement — débloquez tous les thèmes et le verrou Budget à vie.",
+      subtitle: "Sans pub — profitez de tous les thèmes, listes illimitées, rappels et du verrou Budget toute l'année avec un forfait mensuel ou annuel.",
       featThemes: "🎨 35+ Thèmes & Pays du Monde",
       featLock: "🔒 Verrou Budget (Code PIN + Récupération)",
       featReminders: "🔔 Heure, Répétitions & Rappels téléphone",
@@ -1846,8 +1846,8 @@ const TRANSLATIONS = {
       vaultQuickAdd: "+ Sumar",
       vaultQuickSub: "− Restar",
       vaultQuickZero: "Poner 0",
-      vaultTipIncreased: "💡 Sumaste a tu alcancía. Si quieres descontarlo también de tu mes, regístralo como gasto de «🏦 Ahorro».",
-      vaultTipDecreased: "💡 Retiraste de tu alcancía. Si vas a usar ese dinero este mes, recuerda añadirlo como «Ingreso».",
+      vaultTipIncreased: "💡 Actualizaste tu alcancía — recuerda registrarlo como Ingreso/Gasto en tu presupuesto mensual si lo necesitas.",
+      vaultTipDecreased: "💡 Actualizaste tu alcancía — recuerda registrarlo como Ingreso/Gasto en tu presupuesto mensual si lo necesitas.",
       vaultTipDontShow: "No volver a mostrar",
       defaultVaults: {
         emergency: "Fondo de emergencia",
@@ -2021,7 +2021,7 @@ const TRANSLATIONS = {
     plus: {
       badge: "✨ NokoNotes Plus",
       title: "NokoNotes Plus",
-      subtitle: "Sin anuncios ni suscripciones — desbloquea todos los temas y el bloqueo de Presupuesto.",
+      subtitle: "Sin anuncios — disfruta todos los temas, listas ilimitadas, recordatorios y bloqueo de Presupuesto todo el año con plan mensual o anual.",
       featThemes: "🎨 35+ Temas Especiales y Países",
       featLock: "🔒 Bloqueo de Presupuesto (PIN + Recuperación)",
       featReminders: "🔔 Hora, Repeticiones y Recordatorios",
@@ -2254,8 +2254,8 @@ const TRANSLATIONS = {
       vaultQuickAdd: "+ 増やす",
       vaultQuickSub: "− 使う",
       vaultQuickZero: "0にする",
-      vaultTipIncreased: "💡 貯金ボックスに追加しました。今月の予算からも差し引きたい場合は、支出の「🏦 貯金」として記録してください。",
-      vaultTipDecreased: "💡 貯金ボックスから引き出しました。今月使う予定がある場合は、忘れずに「収入」として記録してください。",
+      vaultTipIncreased: "💡 貯金ボックスを更新しました。必要に応じて今月の家計簿に収入／支出として記録するのをお忘れなく。",
+      vaultTipDecreased: "💡 貯金ボックスを更新しました。必要に応じて今月の家計簿に収入／支出として記録するのをお忘れなく。",
       vaultTipDontShow: "今後表示しない",
       defaultVaults: {
         emergency: "予備費",
@@ -2429,7 +2429,7 @@ const TRANSLATIONS = {
     plus: {
       badge: "✨ NokoNotes Plus",
       title: "NokoNotes Plus",
-      subtitle: "広告なし・月額なし。すべての特別テーマと家計簿ロックをずっと使えます。",
+      subtitle: "広告なし。月額または年額プランで、すべての特別テーマ・無制限リスト・通知・家計簿ロックを一年中使えます。",
       featThemes: "🎨 35以上の特別＆世界の国テーマ",
       featLock: "🔒 家計簿ロック（4桁PIN＋復元ワード）",
       featReminders: "🔔 カレンダー時刻・繰り返し＆スマホ通知",
@@ -2662,8 +2662,8 @@ const TRANSLATIONS = {
       vaultQuickAdd: "+ Aggiungi",
       vaultQuickSub: "− Togli",
       vaultQuickZero: "Azzera",
-      vaultTipIncreased: "💡 Hai aggiunto al salvadanaio. Se vuoi scalare questo importo dal budget mensile, registra una spesa \"🏦 Risparmi\".",
-      vaultTipDecreased: "💡 Hai prelevato dal salvadanaio. Se userai questa somma questo mese, ricordati di aggiungerla come \"Entrata\".",
+      vaultTipIncreased: "💡 Hai aggiornato il salvadanaio — ricorda di registrarlo come Entrata/Spesa nel budget mensile se necessario.",
+      vaultTipDecreased: "💡 Hai aggiornato il salvadanaio — ricorda di registrarlo come Entrata/Spesa nel budget mensile se necessario.",
       vaultTipDontShow: "Non mostrare più",
       defaultVaults: {
         emergency: "Fondo emergenze",
@@ -2837,7 +2837,7 @@ const TRANSLATIONS = {
     plus: {
       badge: "✨ NokoNotes Plus",
       title: "NokoNotes Plus",
-      subtitle: "Senza pubblicità né abbonamenti — sblocca per sempre tutti i temi e il blocco Budget.",
+      subtitle: "Senza pubblicità — tutti i temi, liste illimitate, notifiche e blocco Budget tutto l'anno con piano mensile o annuale.",
       featThemes: "🎨 35+ Temi Speciali e Paesi del Mondo",
       featLock: "🔒 Blocco Budget (PIN 4 cifre + Recupero)",
       featReminders: "🔔 Orari, Ripetizioni e Notifiche sul telefono",

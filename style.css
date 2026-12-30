@@ -3989,8 +3989,34 @@ body.keyboard-open .bottom-nav {
 }
 
 .bottom-nav:not(.is-shopping-mode) .nav-label {
-  font-size: 0.68rem;
+  font-size: 11px;
   max-width: 100%;
+}
+
+/* #54: Alt menüde stresli 99+ baloncukları yerine tema renginde zarif küçük bildirim noktası */
+.nav-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-lilac);
+  border: 1.5px solid var(--bg-paper);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.nav-btn[data-tab="shopping"] .nav-dot {
+  background: var(--accent-mint);
+}
+
+.nav-btn[data-tab="notes"] .nav-dot {
+  background: var(--accent-yellow);
+}
+
+/* #50: Onay / uyarı pencereleri (#dialog-modal) her zaman diğer tüm modalların en üstünde açılır */
+#dialog-modal {
+  z-index: 120;
 }
 
 /* iPhone (iOS Safari) odaklanma yakınlaştırmasını önle ve sürükleme tutamağını pürüzsüzleştir */
@@ -4009,18 +4035,19 @@ body.keyboard-open .bottom-nav {
 
 /* ==================== TEMA KOLEKSİYON SEKMELERİ, PLUS ÖNİZLEME & BÜTÇE KİLİDİ ==================== */
 .theme-group-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 4px 0 10px;
   margin-bottom: 6px;
 }
 
 .theme-group-pill {
-  min-width: 0;
-  padding: 7px 4px;
-  border-radius: 12px;
-  font-size: 0.72rem;
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 7px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
   font-weight: 800;
   line-height: 1.25;
   text-align: center;
@@ -4028,12 +4055,10 @@ body.keyboard-open .bottom-nav {
   color: var(--text-main);
   border: 1.5px solid var(--border-soft);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 4px;
   white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -4602,14 +4627,10 @@ body.keyboard-open .bottom-nav {
   top: calc(10px + env(safe-area-inset-top));
 }
 
-@media (max-width: 380px) {
-  .theme-group-tabs {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .theme-group-pill {
-    font-size: 0.67rem;
-    padding: 6px 2px;
-    gap: 2px;
-  }
+/* #55: Takvim penceresindeki tarih/saat kutularında 4 haneli yıl tam görünsün */
+#cal-event-modal input[type="date"],
+#cal-event-modal input[type="time"] {
+  padding-left: 10px;
+  padding-right: 8px;
+  font-size: 0.9rem;
 }
