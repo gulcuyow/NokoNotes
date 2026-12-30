@@ -4,6 +4,7 @@ const APP_ASSETS = [
   "./index.html",
   "./style.css",
   "./i18n.js",
+  "./brand.js",
   "./themes.js",
   "./entitlements.js",
   "./budget-lock.js",
@@ -19,6 +20,9 @@ const APP_ASSETS = [
   "./assets/apple-touch-icon.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
+  "./assets/brand/cervocraft-monogram-ink-gold.webp",
+  "./assets/brand/cervocraft-monogram-ink.webp",
+  "./assets/brand/cervocraft-seal-terracotta.webp",
 ];
 
 self.addEventListener("install", (event) => {

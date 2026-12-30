@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NokoNotes — Gizlilik Politikası / Privacy Policy</title>
+  <title>NokoNotes · by CervoCraft — Gizlilik Politikası / Privacy Policy</title>
   <style>
     :root {
       --bg: #f6f2ea;
@@ -44,10 +44,50 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      color: var(--accent);
+    }
+    .brand-monogram {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      flex: 0 0 auto;
+    }
+    .brand-title {
       font-size: 1.25rem;
       font-weight: 800;
-      color: var(--accent);
+      line-height: 1.15;
+      color: #1E352F;
+    }
+    .brand-byline {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .studio-footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .studio-footer strong {
+      font-family: Georgia, "Times New Roman", serif;
+      color: #2B2321;
+    }
+    .studio-footer a {
+      color: #C86B45;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .studio-footer a:hover {
+      text-decoration: underline;
     }
     .lang-btns {
       display: flex;
@@ -89,7 +129,19 @@
 <body>
   <main class="wrap">
     <div class="top-row">
-      <div class="brand">🦌 NokoNotes</div>
+      <div class="brand">
+        <img
+          src="../assets/brand/cervocraft-monogram-ink-gold.webp"
+          alt="CervoCraft"
+          class="brand-monogram"
+          width="44"
+          height="44"
+        />
+        <div>
+          <div class="brand-title">NokoNotes</div>
+          <div class="brand-byline">by CervoCraft · Indie Studio</div>
+        </div>
+      </div>
       <div class="lang-btns">
         <button type="button" class="lang-btn is-active" data-set-lang="tr">Türkçe</button>
         <button type="button" class="lang-btn" data-set-lang="en">English</button>
@@ -153,6 +205,11 @@
       <h2>5. Contact</h2>
       <p>If you have any questions about this Privacy Policy, you may contact the developer at: <strong><a href="mailto:cervocraft@gmail.com">cervocraft@gmail.com</a></strong>.</p>
     </article>
+
+    <footer class="studio-footer">
+      <strong>CervoCraft · Indie Studio</strong>
+      <a href="mailto:cervocraft@gmail.com">cervocraft@gmail.com</a>
+    </footer>
   </main>
 
   <script>

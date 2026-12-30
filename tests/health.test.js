@@ -59,7 +59,7 @@ function loadScripts(fileNames, extraGlobals = {}) {
 test("Tüm kök ve script JS dosyaları sözdizimi açısından geçerli ve prepare-web/sw ile tutarlı", () => {
   const html = readRoot("index.html");
   const scriptFiles = [...html.matchAll(/<script\s+src="([^"]+\.js)"\s*><\/script>/g)].map((m) => m[1]);
-  assert.ok(scriptFiles.length >= 12, "index.html içinde en az 12 script beklenir");
+  assert.ok(scriptFiles.length >= 13, "index.html içinde en az 13 script beklenir");
 
   const allJs = [
     ...new Set([
@@ -492,4 +492,43 @@ test("CI workflow dosyalari, package-lock.json ve setup-android-assets.sh guvenl
       assert.match(line, /^\s+[A-Z0-9_]+:\s*\$\{\{\s*secrets\.[A-Z0-9_]+\s*\}\}\s*$/, `${name}: secret dogrudan run satirina gomulemez -> ${line}`);
     }
   }
+});
+
+// 12. CervoCraft stüdyo marka kiti ve com.cervocraft.nokonotes paket kimliği bütünlüğü
+test("CervoCraft marka varliklari, brand.js, paket kimligi ve gizlilik sayfasi tutarlidir", () => {
+  const ctx = loadScripts(["brand.js"]);
+  const { CERVOCRAFT_BRAND, CERVOCRAFT_PALETTE, CERVOCRAFT_ASSETS } = vm.runInContext(
+    "({ CERVOCRAFT_BRAND, CERVOCRAFT_PALETTE, CERVOCRAFT_ASSETS })",
+    ctx
+  );
+  assert.equal(CERVOCRAFT_BRAND.name, "CervoCraft");
+  assert.equal(CERVOCRAFT_BRAND.byline, "by CervoCraft");
+  assert.equal(CERVOCRAFT_BRAND.email, "cervocraft@gmail.com");
+  assert.equal(CERVOCRAFT_PALETTE.deepForest, "#1E352F");
+  assert.equal(CERVOCRAFT_PALETTE.warmTerracotta, "#C86B45");
+
+  const prepareWeb = readRoot("scripts/prepare-web.js");
+  const swJs = readRoot("sw.js");
+  for (const relAsset of Object.values(CERVOCRAFT_ASSETS)) {
+    assert.ok(fs.existsSync(path.join(ROOT, relAsset)), `Eksik CervoCraft marka gorseli: ${relAsset}`);
+    const baseName = path.basename(relAsset);
+    assert.ok(prepareWeb.includes(baseName), `${baseName} prepare-web.js icinde eksik`);
+    assert.ok(swJs.includes(`./${relAsset}`), `./${relAsset} sw.js APP_ASSETS icinde eksik`);
+  }
+
+  const capConfig = JSON.parse(readRoot("capacitor.config.json"));
+  assert.equal(capConfig.appId, "com.cervocraft.nokonotes");
+
+  const cfgAndroid = readRoot("scripts/configure-android-release.js");
+  assert.equal(cfgAndroid.includes("com.nokonotes.app"), false, "configure-android-release.js icinde eski com.nokonotes.app kalmamali");
+  assert.ok(cfgAndroid.includes("capacitor.config.json"), "configure-android-release.js appId'yi capacitor.config.json'dan okumali");
+
+  const playGuide = readRoot("docs/play-store/PLAY-CONSOLE-REHBERI.md");
+  assert.ok(playGuide.includes("com.cervocraft.nokonotes"), "PLAY-CONSOLE-REHBERI.md yeni appId icermeli");
+  assert.equal(playGuide.includes("com.nokonotes.app"), false, "PLAY-CONSOLE-REHBERI.md eski appId icermemeli");
+
+  const privacyHtml = readRoot("docs/privacy-policy.html");
+  assert.ok(privacyHtml.includes("CervoCraft"), "privacy-policy.html CervoCraft imzasi icermeli");
+  assert.ok(privacyHtml.includes("cervocraft@gmail.com"), "privacy-policy.html cervocraft@gmail.com icermeli");
+  assert.ok(privacyHtml.includes("cervocraft-monogram-ink-gold.webp"), "privacy-policy.html CervoCraft monogrami icermeli");
 });

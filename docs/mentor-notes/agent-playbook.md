@@ -219,12 +219,12 @@ npm test && npm run version:check
 
 **Windows PowerShell:**
 ```powershell
-foreach ($f in 'i18n.js','themes.js','entitlements.js','budget-lock.js','dialogs.js','reminders.js','shopping-smart.js','budget.js','storage.js','reorder.js','splash-audio.js','app.js','sw.js') { node --check $f; if ($LASTEXITCODE -ne 0) { exit 1 } }; Write-Output "JS syntax: OK"
+foreach ($f in 'i18n.js','brand.js','themes.js','entitlements.js','budget-lock.js','dialogs.js','reminders.js','shopping-smart.js','budget.js','storage.js','reorder.js','splash-audio.js','app.js','sw.js') { node --check $f; if ($LASTEXITCODE -ne 0) { exit 1 } }; Write-Output "JS syntax: OK"
 ```
 
 **macOS / Linux (Bash):**
 ```bash
-for f in i18n.js themes.js entitlements.js budget-lock.js dialogs.js reminders.js shopping-smart.js budget.js storage.js reorder.js splash-audio.js app.js sw.js; do node --check "$f" || exit 1; done && echo "JS syntax: OK"
+for f in i18n.js brand.js themes.js entitlements.js budget-lock.js dialogs.js reminders.js shopping-smart.js budget.js storage.js reorder.js splash-audio.js app.js sw.js; do node --check "$f" || exit 1; done && echo "JS syntax: OK"
 ```
 
 ### 2. 8 Dil `i18n` Anahtar Eşitliği Kontrolü

@@ -19,6 +19,18 @@ const SPLASH_TEMPLATE_HTML = `
       </div>
     </div>
   </div>
+  <div class="splash-studio-byline">
+    <img
+      src="${typeof CERVOCRAFT_ASSETS !== "undefined" ? CERVOCRAFT_ASSETS.monogramInkGold : "assets/brand/cervocraft-monogram-ink-gold.webp"}"
+      alt=""
+      aria-hidden="true"
+      class="splash-studio-monogram"
+      width="24"
+      height="24"
+      decoding="sync"
+    />
+    <span>${typeof CERVOCRAFT_BRAND !== "undefined" ? CERVOCRAFT_BRAND.byline : "by CervoCraft"}</span>
+  </div>
 `;
 
 function acilisZamanlayicilariniTemizle() {

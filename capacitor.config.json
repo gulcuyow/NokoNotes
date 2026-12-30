@@ -1,5 +1,5 @@
 {
-  "appId": "com.nokonotes.app",
+  "appId": "com.cervocraft.nokonotes",
   "appName": "NokoNotes",
   "webDir": "www",
   "bundledWebRuntime": false,

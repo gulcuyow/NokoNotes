@@ -3641,14 +3641,69 @@ input[type="date"] {
 }
 
 /* Profil en altındaki sade sürüm bilgisi */
-.app-version-footer {
-  margin: 4px 0 8px;
+/* CervoCraft Stüdyo Mührü & Sürüm Kolofonu (Profil sekmesi en altı) */
+.studio-colophon {
+  margin: 14px 0 10px;
+  padding: 6px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+  gap: 5px;
+}
+
+.studio-colophon-seal {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  opacity: 0.9;
+  pointer-events: none;
+  user-select: none;
+}
+
+.studio-colophon-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  color: var(--text-muted);
+}
+
+.app-version-footer {
+  margin: 0;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: var(--text-muted);
-  opacity: 0.78;
+}
+
+.studio-colophon-sep {
+  opacity: 0.55;
+}
+
+.studio-colophon-byline {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.015em;
+}
+
+.studio-colophon-email {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #C86B45;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  opacity: 0.92;
+}
+
+[data-dark="true"] .studio-colophon-email {
+  color: #df8b68;
 }
 
 /* ==================== TEMA UYUMLU 4 AŞAMALI MÜHÜR BASKI AÇILIŞ ANİMASYONU ==================== */
@@ -3733,6 +3788,41 @@ input[type="date"] {
 
 .app-splash.step-notes .splash-word-notes {
   animation: splashWordPress 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.splash-studio-byline {
+  position: absolute;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translate(-50%, 6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--splash-ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.app-splash.step-notes .splash-studio-byline {
+  opacity: 0.86;
+  transform: translate(-50%, 0);
+}
+
+.splash-studio-monogram {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+[data-dark="true"] .splash-studio-monogram {
+  background: #F4EFEB;
+  padding: 2px;
 }
 
 @keyframes splashCardIn {

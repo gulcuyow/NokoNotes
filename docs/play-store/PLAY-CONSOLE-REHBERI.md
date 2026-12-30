@@ -13,7 +13,7 @@ Bu klasör (`docs/play-store/`), **NokoNotes v1.0.0 (`versionCode: 10000`)** sü
 | Alan | Değer |
 |---|---|
 | **Uygulama Adı** | `NokoNotes` |
-| **Paket Kimliği (Application ID)** | `com.nokonotes.app` |
+| **Paket Kimliği (Application ID)** | `com.cervocraft.nokonotes` *(CervoCraft stüdyo standardı)* |
 | **Sürüm** | `1.0.0` (`versionCode: 10000` — SemVer formülü: `major×10000 + minor×100 + patch`) |
 | **Kategori** | Üretkenlik (`Productivity`) |
 | **Destek / Geliştirici E-postası** | `cervocraft@gmail.com` |

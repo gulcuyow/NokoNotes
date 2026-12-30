@@ -14,7 +14,7 @@ Bu dosya, **NokoNotes** reposunda çalışan Antigravity (ve diğer AI ajanları
 - **Teknik kalite senin sorumluluğun:** Proje sahibi teknik detay sormasa bile aşağıdaki **Clean Code & SOLID** ve **monetizasyon mimarisi** kurallarını arka planda sessizce ve eksiksiz uygula; koda geçici yama, kopyala-yapıştır blok veya dağınık yapı bırakma.
 
 ## 1. Ürün Kimliği, Gizlilik ve Gelir Modeli (Monetizasyon) Yaklaşımı
-- **Ürün Ruhu:** Sakin, göz yormayan, çevrimdışı çalışan, mobil öncelikli Web / PWA (`sw.js`, `manifest.json`) + Capacitor Android (`com.nokonotes.app`, API 36) kişisel defter uygulaması.
+- **Ürün Ruhu:** Sakin, göz yormayan, çevrimdışı çalışan, mobil öncelikli Web / PWA (`sw.js`, `manifest.json`) + Capacitor Android (`com.cervocraft.nokonotes`, API 36) kişisel defter uygulaması.
 - **Sıfır Bağımlılıklı Yalın Web Mimarisi:** Ön yüz saf HTML + CSS + Vanilla JS ile çalışır; kullanıcı açıkça istemedikçe bundler/framework (React, Vite vb.) veya dış ağdan font (Google Fonts vb.) eklenmez.
 - **Tercih Edilen Gelir Modeli — Etik Freemium ("NokoNotes Plus"):**
   - Proje sahibi uygulamayı Google Play'de yayınlayıp gelir elde etmeyi hedefliyor.
@@ -26,17 +26,18 @@ Bu dosya, **NokoNotes** reposunda çalışan Antigravity (ve diğer AI ajanları
 ## 2. Dosya Yapısı ve Yükleme Sırası
 [index.html](index.html) içindeki `<script>` sırası global bağımlılık nedeniyle korunmalıdır:
 1. `i18n.js` — `APP_BRAND_NAME`, `LANGUAGES` (8 dil), `CURRENCIES`, `THEMES`, `TRANSLATIONS`, `t()`, `detectBrowserLanguage()`, `yuzdeFormatla()`
-2. `themes.js` — 42 temalık katalog (`THEME_GROUPS`, `EXTRA_THEME_CATALOG`) ve kontrast/pigment motoru (`dinamikTemaUygula`, `temaKoyuMu`)
-3. `entitlements.js` — Merkezi `PLUS_ENABLED`, `FEATURE_CATALOG`, `FREE_LIMITS` ve `BillingAdapter` katmanı
-4. `budget-lock.js` — 4 haneli PIN + kurtarma sorusu özetleme ve 5 yanlış deneme bekleme kilidi
-5. `dialogs.js` — Promise tabanlı pastel dialog motoru (çakışma korumalı) ve OCP `MODAL_CLOSERS` pencere kapatıcı (`modalKapaticiKaydet`, `acikModaliKapat`, `herhangiBirModalAcikMi`)
-6. `reminders.js` — Takvim saat/tekrarlama ve `@capacitor/local-notifications` bildirim motoru
-7. `shopping-smart.js` — `SHOPPING_CATEGORIES`, `COMMON_GROCERY_SUGGESTIONS`, `temizleUrunAdi()`, `detectShoppingCategory()`, `getCategoryMeta()`
-8. `budget.js` — Bütçe, taksit, sabit gider, birikim kumbarası, şema doğrulama (`butceVerisiniDogrula`) ve aylık özet matematiği (`hesaplaAyOzeti`)
-9. `storage.js` — `STORAGE_KEY`, yerel kalıcılık (`verileriYukle`, `verileriKaydet`), öğe bazlı şema temizliği (`veriyiNormalizeEt`), pano kopyalama (`panoyaKopyala`) ve dosya indirme/paylaşım (`dosyaIndirVeyaPaylas`)
-10. `reorder.js` — Dokunmatik/fare destekli sürükle-bırak sıralama yardımcısı (`dizideTasi`, `surukleSiralaBagla`)
-11. `splash-audio.js` — Açılış animasyonu ve Web Audio organik ses motoru (`acilisAnimasyonunuOynat`)
-12. `app.js` — Ana `state`, sekmeler, modallar, yedekleme/CSV, mobil arka plan yaşam döngüsü ve Capacitor geri tuşu
+2. `brand.js` — CervoCraft bağımsız stüdyo marka sabitleri (`CERVOCRAFT_BRAND`, `CERVOCRAFT_PALETTE`, `CERVOCRAFT_ASSETS`)
+3. `themes.js` — 42 temalık katalog (`THEME_GROUPS`, `EXTRA_THEME_CATALOG`) ve kontrast/pigment motoru (`dinamikTemaUygula`, `temaKoyuMu`)
+4. `entitlements.js` — Merkezi `PLUS_ENABLED`, `FEATURE_CATALOG`, `FREE_LIMITS` ve `BillingAdapter` katmanı
+5. `budget-lock.js` — 4 haneli PIN + kurtarma sorusu özetleme ve 5 yanlış deneme bekleme kilidi
+6. `dialogs.js` — Promise tabanlı pastel dialog motoru (çakışma korumalı) ve OCP `MODAL_CLOSERS` pencere kapatıcı (`modalKapaticiKaydet`, `acikModaliKapat`, `herhangiBirModalAcikMi`)
+7. `reminders.js` — Takvim saat/tekrarlama ve `@capacitor/local-notifications` bildirim motoru
+8. `shopping-smart.js` — `SHOPPING_CATEGORIES`, `COMMON_GROCERY_SUGGESTIONS`, `temizleUrunAdi()`, `detectShoppingCategory()`, `getCategoryMeta()`
+9. `budget.js` — Bütçe, taksit, sabit gider, birikim kumbarası, şema doğrulama (`butceVerisiniDogrula`) ve aylık özet matematiği (`hesaplaAyOzeti`)
+10. `storage.js` — `STORAGE_KEY`, yerel kalıcılık (`verileriYukle`, `verileriKaydet`), öğe bazlı şema temizliği (`veriyiNormalizeEt`), pano kopyalama (`panoyaKopyala`) ve dosya indirme/paylaşım (`dosyaIndirVeyaPaylas`)
+11. `reorder.js` — Dokunmatik/fare destekli sürükle-bırak sıralama yardımcısı (`dizideTasi`, `surukleSiralaBagla`)
+12. `splash-audio.js` — Açılış animasyonu ve Web Audio organik ses motoru (`acilisAnimasyonunuOynat`)
+13. `app.js` — Ana `state`, sekmeler, modallar, yedekleme/CSV, mobil arka plan yaşam döngüsü ve Capacitor geri tuşu
 
 Yardımcı ve derleme dosyaları:
 - `scripts/sync-version.js` — `package.json` (`version`, `versionCode`) üzerinden tüm dosyalara tek kaynak sürüm senkronu (`npm run version:sync` / `version:check`).

@@ -4,6 +4,8 @@ const { computeVersionCode } = require('./sync-version');
 
 const ROOT = path.resolve(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const capConfig = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
+const appId = capConfig.appId || 'com.cervocraft.nokonotes';
 const versionName = pkg.version || '1.0.0';
 const versionCode = Math.max(computeVersionCode(versionName), Number(pkg.versionCode) || 0);
 const shouldConfigureReleaseSigning =
@@ -90,7 +92,8 @@ if (fs.existsSync(appGradlePath)) {
 // yalnizca ileride native kod kucultme acilirsa eklentilerin bozulmamasi icin koruma kurallari eklenir (M-06).
 const proguardPath = path.join(androidDir, 'app', 'proguard-rules.pro');
 const capKeepRules = `
-# NokoNotes — Capacitor WebView ve eklenti koruma kurallari
+# NokoNotes (${appId}) — Capacitor WebView ve eklenti koruma kurallari
+-keep class ${appId}.** { *; }
 -keep class com.getcapacitor.** { *; }
 -keep class com.capacitorjs.** { *; }
 -keepclassmembers class * {
@@ -189,13 +192,11 @@ const mainActivityPath = path.join(
   'src',
   'main',
   'java',
-  'com',
-  'nokonotes',
-  'app',
+  ...appId.split('.'),
   'MainActivity.java'
 );
 if (fs.existsSync(mainActivityPath)) {
-  const mainActivitySource = `package com.nokonotes.app;
+  const mainActivitySource = `package ${appId};
 
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
@@ -213,5 +214,7 @@ public class MainActivity extends BridgeActivity {
 }
 `;
   fs.writeFileSync(mainActivityPath, mainActivitySource, 'utf8');
-  console.log('MainActivity.java -> Telefonlarda dikey, tabletlerde serbest yon ayarlandi');
+  console.log(`MainActivity.java (${appId}) -> Telefonlarda dikey, tabletlerde serbest yon ayarlandi`);
+} else {
+  throw new Error(`MainActivity.java bulunamadi: ${mainActivityPath}`);
 }
