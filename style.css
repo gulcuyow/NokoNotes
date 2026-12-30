@@ -4018,6 +4018,11 @@ body.keyboard-open .bottom-nav {
   background: var(--accent-yellow);
 }
 
+/* Evrensel hidden garantisi: display:flex/grid olan hiçbir kart veya tuş hidden iken ekranda görünmez */
+[hidden] {
+  display: none !important;
+}
+
 /* #50: Onay / uyarı pencereleri (#dialog-modal) her zaman diğer tüm modalların en üstünde açılır */
 #dialog-modal {
   z-index: 120;
