@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const vm = require("node:vm");
 const crypto = require("node:crypto");
@@ -68,6 +69,7 @@ test("Tüm kök ve script JS dosyaları sözdizimi açısından geçerli ve prep
       "scripts/prepare-web.js",
       "scripts/sync-version.js",
       "scripts/configure-android-release.js",
+      "scripts/configure-ios.js",
     ]),
   ];
   for (const f of allJs) {
@@ -529,6 +531,159 @@ test("CervoCraft marka varliklari, brand.js, paket kimligi ve gizlilik sayfasi t
 
   const privacyHtml = readRoot("docs/privacy-policy.html");
   assert.ok(privacyHtml.includes("CervoCraft"), "privacy-policy.html CervoCraft imzasi icermeli");
+  assert.ok(privacyHtml.includes("com.cervocraft.nokonotes"), "privacy-policy.html paket kimligi icermeli");
   assert.ok(privacyHtml.includes("cervocraft@gmail.com"), "privacy-policy.html cervocraft@gmail.com icermeli");
   assert.ok(privacyHtml.includes("cervocraft-monogram-ink-gold.webp"), "privacy-policy.html CervoCraft monogrami icermeli");
+
+  assert.ok(fs.existsSync(path.join(ROOT, "docs/walkthrough_master.md")), "docs/walkthrough_master.md mevcut olmali");
+  assert.ok(fs.existsSync(path.join(ROOT, "docs/cervocraft-standard.md")), "docs/cervocraft-standard.md mevcut olmali");
+});
+
+// 13. Turnkey iOS hazirligi, PrivacyInfo.xcprivacy, configure-ios.js ve manuel ios-build.yml sozlesmesi
+test("Turnkey iOS yapilandirmasi, gizlilik manifesti ve macOS CI kurallari CervoCraft standardina uyar", () => {
+  const pkg = JSON.parse(readRoot("package.json"));
+  assert.match(pkg.dependencies["@capacitor/ios"], /^\^8\./, "@capacitor/ios ^8.x tanimli olmali");
+  assert.ok(pkg.scripts["ios:configure"].includes("configure-ios.js"), "ios:configure scripti eksik");
+
+  const capConfig = JSON.parse(readRoot("capacitor.config.json"));
+  assert.equal(capConfig.ios.contentInset, "never");
+  assert.equal(capConfig.ios.allowsLinkPreview, false);
+  assert.equal(capConfig.ios.zoomEnabled, false);
+
+  const privacyXml = readRoot("ios-templates/PrivacyInfo.xcprivacy");
+  assert.ok(privacyXml.includes("<key>NSPrivacyTracking</key>"));
+  assert.ok(privacyXml.includes("<false/>"));
+  assert.ok(privacyXml.includes("NSPrivacyAccessedAPICategoryUserDefaults"));
+  assert.ok(privacyXml.includes("<string>CA92.1</string>"));
+
+  const iosMod = require("../scripts/configure-ios");
+  assert.equal(iosMod.computeIosBuildNumber("1.0.0"), 10000);
+  assert.throws(() => iosMod.computeIosBuildNumber("1.100.0"));
+
+  const samplePlist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+\t<key>CFBundleDisplayName</key>
+\t<string>App</string>
+\t<key>UISupportedInterfaceOrientations</key>
+\t<array>
+\t\t<string>UIInterfaceOrientationPortrait</string>
+\t\t<string>UIInterfaceOrientationLandscapeLeft</string>
+\t</array>
+</dict>
+</plist>
+`;
+  const patchedPlist = iosMod.patchInfoPlist(samplePlist, { appName: "NokoNotes" });
+  assert.ok(patchedPlist.includes("<key>CFBundleDisplayName</key>\n\t<string>NokoNotes</string>"));
+  assert.ok(patchedPlist.includes("<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>"));
+  assert.ok(patchedPlist.includes("<string>en-GB</string>") && patchedPlist.includes("<string>ja</string>"));
+  assert.equal(patchedPlist.includes("GADApplicationIdentifier"), false, "Reklamsiz NokoNotes AdMob ID icermemeli");
+  assert.equal(iosMod.patchInfoPlist(patchedPlist, { appName: "NokoNotes" }), patchedPlist, "patchInfoPlist idempotent olmali");
+
+  const samplePbx = `// !$*UTF8*$!
+{
+\tobjects = {
+/* Begin PBXBuildFile section */
+\t\tAAA1 /* public in Resources */ = {isa = PBXBuildFile; fileRef = AAA2 /* public */; };
+/* End PBXBuildFile section */
+/* Begin PBXFileReference section */
+\t\tBBB1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+/* Begin PBXGroup section */
+\t\tCCC1 /* App */ = {
+\t\t\tisa = PBXGroup;
+\t\t\tchildren = (
+\t\t\t\tBBB1 /* Info.plist */,
+\t\t\t);
+\t\t\tpath = App;
+\t\t\tsourceTree = "<group>";
+\t\t};
+/* End PBXGroup section */
+/* Begin PBXProject section */
+\t\tDDD1 /* Project object */ = {
+\t\t\tisa = PBXProject;
+\t\t\tattributes = { TargetAttributes = { EEE1 = { ProvisioningStyle = Automatic; }; }; };
+\t\t\tknownRegions = (
+\t\t\t\ten,
+\t\t\t\tBase,
+\t\t\t);
+\t\t};
+/* End PBXProject section */
+/* Begin PBXResourcesBuildPhase section */
+\t\tFFF1 /* Resources */ = {
+\t\t\tisa = PBXResourcesBuildPhase;
+\t\t\tfiles = (
+\t\t\t\tAAA1 /* public in Resources */,
+\t\t\t);
+\t\t};
+/* End PBXResourcesBuildPhase section */
+/* Begin XCBuildConfiguration section */
+\t\t1111 /* Release */ = {
+\t\t\tisa = XCBuildConfiguration;
+\t\t\tbuildSettings = {
+\t\t\t\tCODE_SIGN_STYLE = Automatic;
+\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tINFOPLIST_FILE = App/Info.plist;
+\t\t\t\tMARKETING_VERSION = 1.0;
+\t\t\t\tTARGETED_DEVICE_FAMILY = "1";
+\t\t\t};
+\t\t\tname = Release;
+\t\t};
+/* End XCBuildConfiguration section */
+\t};
+}
+`;
+  const patchedPbx = iosMod.patchPbxproj(samplePbx, {
+    marketingVersion: "1.0.0",
+    buildNumber: 10000,
+    signing: { teamId: "TEAM123456", profileUuid: "11111111-2222-3333-4444-555555555555" },
+  });
+  assert.ok(patchedPbx.includes("MARKETING_VERSION = 1.0.0;"));
+  assert.ok(patchedPbx.includes("CURRENT_PROJECT_VERSION = 10000;"));
+  assert.ok(patchedPbx.includes('TARGETED_DEVICE_FAMILY = "1,2";'));
+  assert.ok(patchedPbx.includes("PrivacyInfo.xcprivacy in Resources"));
+  assert.ok(patchedPbx.includes("DEVELOPMENT_TEAM = TEAM123456;"));
+  assert.equal(
+    iosMod.patchPbxproj(patchedPbx, {
+      marketingVersion: "1.0.0",
+      buildNumber: 10000,
+      signing: { teamId: "TEAM123456", profileUuid: "11111111-2222-3333-4444-555555555555" },
+    }),
+    patchedPbx,
+    "patchPbxproj idempotent olmali"
+  );
+
+  // Gecici klasorde uc-uca duman testi
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nokonotes-ios-test-"));
+  try {
+    const appDir = path.join(tmp, "App/App");
+    const projDir = path.join(tmp, "App/App.xcodeproj");
+    fs.mkdirSync(appDir, { recursive: true });
+    fs.mkdirSync(projDir, { recursive: true });
+    fs.writeFileSync(path.join(appDir, "Info.plist"), samplePlist, "utf8");
+    fs.writeFileSync(path.join(projDir, "project.pbxproj"), samplePbx, "utf8");
+
+    const res = iosMod.configureIosProject({ iosDir: tmp });
+    assert.equal(res.marketingVersion, pkg.version);
+    assert.equal(res.buildNumber, pkg.versionCode);
+    assert.ok(fs.existsSync(path.join(appDir, "PrivacyInfo.xcprivacy")));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+
+  const iosYml = readRoot(".github/workflows/ios-build.yml");
+  assert.ok(iosYml.includes("workflow_dispatch:"));
+  assert.equal(/^\s*push:/m.test(iosYml), false, "ios-build.yml push uzerinde otomatik tetiklenmemeli");
+  assert.ok(iosYml.includes("macos-15"));
+  assert.ok(iosYml.includes("timeout-minutes:"));
+  assert.ok(iosYml.includes("contents: read"));
+  assert.ok(iosYml.includes("--packagemanager CocoaPods"));
+  assert.ok(iosYml.includes("com.cervocraft.nokonotes"));
+  assert.ok(iosYml.includes("npm ci"));
+  assert.ok(iosYml.includes("npm test"));
+  const iosSecretLines = iosYml.split(/\r?\n/).filter((line) => line.includes("${{ secrets."));
+  for (const line of iosSecretLines) {
+    assert.match(line, /^\s+[A-Z0-9_]+:\s*\$\{\{\s*secrets\.[A-Z0-9_]+\s*\}\}\s*$/, `ios: secret env disinda kullanilamaz -> ${line}`);
+  }
 });

@@ -40,11 +40,14 @@ Bu dosya, **NokoNotes** reposunda çalışan Antigravity (ve diğer AI ajanları
 13. `app.js` — Ana `state`, sekmeler, modallar, yedekleme/CSV, mobil arka plan yaşam döngüsü ve Capacitor geri tuşu
 
 Yardımcı ve derleme dosyaları:
+- `docs/walkthrough_master.md` — NokoNotes ana mimari özeti, veri şeması ve doğrulama rehberi.
+- `docs/cervocraft-standard.md` — CervoCraft kardeş projeleri ortak mimari, marka, SemVer, Android 16, iOS ve CI/CD çatısı.
 - `scripts/sync-version.js` — `package.json` (`version`, `versionCode`) üzerinden tüm dosyalara tek kaynak sürüm senkronu (`npm run version:sync` / `version:check`).
 - `scripts/prepare-web.js` — Sürüm tutarlılığını doğrular ve web dosyalarını `www/` içine kopyalar. Yeni bir web dosyası/asset eklenirse buraya (ve PWA önbelleği için `sw.js` içine) eklenmelidir.
 - `scripts/setup-android-assets.sh` — APK ve Release AAB hatlarının ortak Capacitor + ikon/açılış ekranı kurulum scripti (tek `cap sync`).
-- `scripts/configure-android-release.js` — Android API 36, `versionCode`/`versionName`, `testOnly=false`, ProGuard ve izin denetimi.
-- `.github/workflows/build-android-apk.yml` ve `build-android-release.yml` — Android APK ve Google Play AAB derleme hatları (`npm ci` + `npm test` kapılı).
+- `scripts/configure-android-release.js` — Android API 36, `versionCode`/`versionName`, `testOnly=false`, ProGuard, `< 600dp` dikey kilit ve izin denetimi.
+- `scripts/configure-ios.js` & `ios-templates/PrivacyInfo.xcprivacy` — Turnkey iOS `Info.plist` (8 dil, iPhone dikey / iPad serbest), `project.pbxproj` sürüm/imza ve Apple gizlilik bildirimi yapılandırıcısı.
+- `.github/workflows/build-android-apk.yml`, `build-android-release.yml` ve `ios-build.yml` — Android APK/AAB (`npm ci` + `npm test` kapılı) ve manuel tetiklemeli sıfır maliyetli iOS Simulator / TestFlight derleme hatları.
 
 ## 3. Clean Code & SOLID Tasarım Disiplini (Zorunlu)
 Kod tabanı büyüdükçe yeni özellik (veya Plus özelliği) eklerken eski çalışan yerleri bozmamak için tüm değişikliklerde şu ilkelere uy:

@@ -9,13 +9,15 @@
     "version:sync": "node scripts/sync-version.js",
     "version:check": "node scripts/sync-version.js --check",
     "prepare:web": "node scripts/prepare-web.js",
-    "configure:android": "node scripts/configure-android-release.js"
+    "configure:android": "node scripts/configure-android-release.js",
+    "ios:configure": "node scripts/configure-ios.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/filesystem": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
     "@capacitor/local-notifications": "^8.0.0",
     "@capacitor/share": "^8.0.0"
   },

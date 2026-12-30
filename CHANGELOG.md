@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added
+- **CervoCraft Architecture Standard Alignment:** Added [`docs/walkthrough_master.md`](docs/walkthrough_master.md) and shared [`docs/cervocraft-standard.md`](docs/cervocraft-standard.md), updated [`docs/privacy-policy.html`](docs/privacy-policy.html) with automatic browser language detection and `com.cervocraft.nokonotes` subtitle, aligned `.gitignore` signing patterns, and upgraded Android CI GitHub Actions to Node 24-ready versions (`@v7`/`@v6`/`@v8`).
+- **Turnkey Zero-Cost iOS Readiness:** Added `@capacitor/ios@^8.0.0`, mobile-safe `ios` config in `capacitor.config.json`, Apple [`ios-templates/PrivacyInfo.xcprivacy`](ios-templates/PrivacyInfo.xcprivacy) (`NSPrivacyTracking = false`, `UserDefaults CA92.1`), idempotent [`scripts/configure-ios.js`](scripts/configure-ios.js) (8 locales, iPhone portrait / iPad free orientation, single-source SemVer, App-target-only Manual Release signing), manual-dispatch [`.github/workflows/ios-build.yml`](.github/workflows/ios-build.yml), and automated iOS CI tests in `tests/health.test.js`.
+
+---
+
 ## [1.0.0] — 2026-12-30 *(Google Play Initial Free Release · `versionCode: 10000`)*
 
 ### Added

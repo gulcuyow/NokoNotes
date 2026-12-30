@@ -139,7 +139,7 @@
         />
         <div>
           <div class="brand-title">NokoNotes</div>
-          <div class="brand-byline">by CervoCraft · Indie Studio</div>
+          <div class="brand-byline">by CervoCraft · com.cervocraft.nokonotes</div>
         </div>
       </div>
       <div class="lang-btns">
@@ -213,16 +213,25 @@
   </main>
 
   <script>
-    document.querySelectorAll("[data-set-lang]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const lang = btn.dataset.setLang;
+    (function () {
+      var btns = document.querySelectorAll("[data-set-lang]");
+      function setLang(lang) {
+        if (lang !== "tr" && lang !== "en") lang = "en";
+        document.documentElement.lang = lang;
         document.getElementById("policy-tr").hidden = lang !== "tr";
         document.getElementById("policy-en").hidden = lang !== "en";
-        document.querySelectorAll("[data-set-lang]").forEach((b) =>
-          b.classList.toggle("is-active", b.dataset.setLang === lang)
-        );
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b.dataset.setLang === lang);
+        });
+      }
+      btns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setLang(btn.dataset.setLang);
+        });
       });
-    });
+      var nav = (navigator.language || "tr").toLowerCase().slice(0, 2);
+      setLang(nav === "tr" ? "tr" : "en");
+    })();
   </script>
 </body>
 </html>

@@ -1,0 +1,237 @@
+name: NokoNotes iOS Build (Simulator / TestFlight)
+
+# Manual dispatch ONLY so standard pushes to main consume zero macOS runner minutes.
+on:
+  workflow_dispatch:
+    inputs:
+      upload_testflight:
+        description: "Imzali .ipa dosyasini App Store Connect / TestFlight'a yukle (Apple Developer secret'lari gerekir)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 35
+    permissions:
+      contents: read
+
+    steps:
+      - name: Proje dosyalarini al
+        uses: actions/checkout@v7
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Paketleri kararli surumlerle yukle
+        run: npm ci
+
+      - name: Otomatik kalite, surum ve web hazirlik testlerini calistir
+        run: |
+          set -euo pipefail
+          npm test
+          npm run prepare:web
+
+      - name: iOS projesini, ikonlari ve Capacitor esitlemesini hazirla
+        run: |
+          set -euo pipefail
+          if [ ! -d "ios" ]; then
+            npx cap add ios --packagemanager CocoaPods
+          fi
+          npx capacitor-assets generate --ios \
+            --iconBackgroundColor '#d8e7da' \
+            --iconBackgroundColorDark '#1c1b18' \
+            --splashBackgroundColor '#d8e7da' \
+            --splashBackgroundColorDark '#1c1b18'
+          npx cap sync ios
+
+      - name: Apple Developer imzalama anahtarlarini kontrol et
+        id: sign
+        env:
+          IOS_P12_B64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [ -n "${IOS_P12_B64:-}" ] && [ -n "${IOS_PROFILE_B64:-}" ] && [ -n "${IOS_TEAM_ID:-}" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Apple Developer imzalama secret'lari tanimli degil — sifir maliyetli Xcode derleme dogrulamasi icin imzasiz iOS Simulator .app uretiliyor."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Info.plist, PrivacyInfo.xcprivacy ve iOS hedef ayarlarini uygula (Simulator)
+        if: steps.sign.outputs.signed != 'true'
+        run: npm run ios:configure
+
+      - name: Imzasiz iOS Simulator uygulamasi derle (Xcode derleme dogrulamasi)
+        if: steps.sign.outputs.signed != 'true'
+        working-directory: ios/App
+        env:
+          APP_VERSION: ${{ steps.sign.outputs.version }}
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          mkdir -p "$GITHUB_WORKSPACE/ios-out"
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Build/Products/Debug-iphonesimulator/App.app \
+            "$GITHUB_WORKSPACE/ios-out/NokoNotes-v${APP_VERSION}-ios-simulator.app.zip"
+
+      - name: Imzasiz iOS Simulator paketini yukle
+        if: steps.sign.outputs.signed != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: NokoNotes-v${{ steps.sign.outputs.version }}-iOS-Simulator-App
+          path: ios-out/NokoNotes-v${{ steps.sign.outputs.version }}-ios-simulator.app.zip
+          retention-days: 14
+
+      - name: Apple Distribution sertifikasi ve Provisioning Profile kur
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          IOS_P12_B64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/nokonotes-signing.keychain-db"
+          KEYCHAIN_PASS="$(uuidgen)"
+          CERT_PATH="$RUNNER_TEMP/distribution.p12"
+          PROFILE_PATH="$RUNNER_TEMP/nokonotes.mobileprovision"
+
+          printf '%s' "$IOS_P12_B64" | tr -d '[:space:]' | base64 --decode > "$CERT_PATH"
+          printf '%s' "$IOS_PROFILE_B64" | tr -d '[:space:]' | base64 --decode > "$PROFILE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$IOS_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")
+          mkdir -p "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          echo "IOS_PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
+          echo "IOS_PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
+
+      - name: Info.plist, PrivacyInfo.xcprivacy ve manuel imzalama ayarlarini uygula
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: npm run ios:configure
+
+      - name: Imzali App Store IPA arsivle ve disa aktar
+        if: steps.sign.outputs.signed == 'true'
+        working-directory: ios/App
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          APP_VERSION: ${{ steps.sign.outputs.version }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const esc = (s) => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+            const xml = [
+              "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+              "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">",
+              "<plist version=\"1.0\">",
+              "<dict>",
+              "  <key>method</key>",
+              "  <string>app-store-connect</string>",
+              "  <key>signingStyle</key>",
+              "  <string>manual</string>",
+              "  <key>teamID</key>",
+              "  <string>" + esc(process.env.IOS_TEAM_ID) + "</string>",
+              "  <key>provisioningProfiles</key>",
+              "  <dict>",
+              "    <key>com.cervocraft.nokonotes</key>",
+              "    <string>" + esc(process.env.IOS_PROFILE_UUID) + "</string>",
+              "  </dict>",
+              "  <key>stripSwiftSymbols</key>",
+              "  <true/>",
+              "</dict>",
+              "</plist>",
+            ].join("\n") + "\n";
+            fs.writeFileSync(process.env.RUNNER_TEMP + "/ExportOptions.plist", xml, "utf8");
+          '
+
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/NokoNotes.xcarchive" \
+            archive
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/NokoNotes.xcarchive" \
+            -exportPath "$RUNNER_TEMP/ipa-export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+          mkdir -p "$GITHUB_WORKSPACE/ios-out"
+          cp "$RUNNER_TEMP/ipa-export/"*.ipa "$GITHUB_WORKSPACE/ios-out/NokoNotes-v${APP_VERSION}-ios.ipa"
+
+      - name: Imzali iOS IPA paketini yukle
+        if: steps.sign.outputs.signed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: NokoNotes-v${{ steps.sign.outputs.version }}-iOS-AppStore-IPA
+          path: ios-out/NokoNotes-v${{ steps.sign.outputs.version }}-ios.ipa
+          retention-days: 30
+
+      - name: IPA dosyasini TestFlight'a yukle (App Store Connect API)
+        if: steps.sign.outputs.signed == 'true' && inputs.upload_testflight == true
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8_BASE64 }}
+          APP_VERSION: ${{ steps.sign.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ASC_KEY_ID:-}" ] || [ -z "${ASC_ISSUER_ID:-}" ] || [ -z "${ASC_KEY_P8_B64:-}" ]; then
+            echo "::error::TestFlight yuklemesi icin APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_API_ISSUER_ID ve APP_STORE_CONNECT_API_KEY_P8_BASE64 gereklidir."
+            exit 1
+          fi
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$ASC_KEY_P8_B64" | tr -d '[:space:]' | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          xcrun altool --upload-app \
+            --type ios \
+            --file "ios-out/NokoNotes-v${APP_VERSION}-ios.ipa" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Gecici imzalama kimlik bilgilerini temizle
+        if: always()
+        run: |
+          if [ -n "${KEYCHAIN_PATH:-}" ] && [ -f "${KEYCHAIN_PATH}" ]; then
+            security delete-keychain "$KEYCHAIN_PATH" || true
+          fi
+          if [ -n "${IOS_PROFILE_UUID:-}" ]; then
+            rm -f \
+              "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${IOS_PROFILE_UUID}.mobileprovision" \
+              "$HOME/Library/MobileDevice/Provisioning Profiles/${IOS_PROFILE_UUID}.mobileprovision" || true
+          fi
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP/distribution.p12" "$RUNNER_TEMP/nokonotes.mobileprovision" || true

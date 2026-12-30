@@ -7,7 +7,7 @@
 **A calm, ad-free, 100% offline personal notebook by [CervoCraft](mailto:cervocraft@gmail.com) — bringing together daily tasks, a mini calendar, smart aisle-grouped shopping lists, pastel notes, and monthly budget & savings tracking in one zero-clutter pocket app.**
 
 ![Version](https://img.shields.io/badge/version-1.0.0-47624f?style=flat-square)
-![Platform](https://img.shields.io/badge/platform-Android%20(API%2036)%20%7C%20Web%20PWA-1e352f?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Android%20(API%2036)%20%7C%20iOS%20Ready%20%7C%20Web%20PWA-1e352f?style=flat-square)
 ![Languages](https://img.shields.io/badge/languages-8%20Languages%20(100%25%20Parity)-c86b45?style=flat-square)
 ![Architecture](https://img.shields.io/badge/frontend-Zero--Bundler%20Vanilla%20JS-566b3f?style=flat-square)
 ![Privacy](https://img.shields.io/badge/privacy-100%25%20Offline%20%C2%B7%20Zero%20Ads%20%C2%B7%20No%20Accounts-8c6d32?style=flat-square)
@@ -70,20 +70,26 @@ NokoNotes/
 ├── assets/
 │   ├── brand/                           # Lightweight CervoCraft WebP monograms & terracotta seal (~70 KB)
 │   └── *.png                            # App icons & adaptive splash artwork
+├── ios-templates/
+│   └── PrivacyInfo.xcprivacy            # Apple Privacy Manifest (UserDefaults CA92.1, zero tracking)
 ├── scripts/
 │   ├── sync-version.js                  # Single-source SemVer -> versionCode (major*10000+minor*100+patch)
 │   ├── prepare-web.js                   # Verifies version sync & copies web/brand files into www/
 │   ├── setup-android-assets.sh          # Unified CI Capacitor + icon/splash generator (single cap sync)
-│   └── configure-android-release.js     # API 36, signing, ProGuard, AD_ID removal & portrait-phone lock
+│   ├── configure-android-release.js     # API 36, signing, ProGuard, AD_ID removal & <600dp portrait lock
+│   └── configure-ios.js                 # Turnkey iOS Info.plist (8 locales), pbxproj & PrivacyInfo patcher
 ├── tests/
-│   └── health.test.js                   # 12 zero-dependency Node tests (< 0.4s)
+│   └── health.test.js                   # 13 zero-dependency Node tests (< 0.5s)
 ├── docs/
+│   ├── cervocraft-standard.md           # Shared CervoCraft studio architecture, branding, SemVer & CI standard
+│   ├── walkthrough_master.md            # Master architecture, script load order & data schema reference
 │   ├── privacy-policy.html              # Live bilingual (TR / EN) Privacy Policy (GitHub Pages)
 │   ├── play-store/                      # 7-language Google Play Store Launch Kit (50 PNGs + guide)
 │   └── mentor-notes/                    # Architecture playbook, monetization guide & QA reports
 └── .github/workflows/
     ├── build-android-apk.yml            # Unified CI engine: tests, signed APK/AAB & GitHub Release job
-    └── build-android-release.yml        # Thin caller: v* tag push or manual Google Play AAB release
+    ├── build-android-release.yml        # Thin caller: v* tag push or manual Google Play AAB release
+    └── ios-build.yml                    # Manual CI (macos-15): zero-cost Simulator verify or TestFlight IPA
 ```
 
 ---
@@ -107,7 +113,7 @@ npx serve .
 ### 2. Run Automated Health & Integrity Tests (Zero External Test Deps)
 
 ```bash
-npm test                 # 12 tests: JS syntax, 8-lang i18n parity, budget math, dialogs, sanitizer, CI & brand
+npm test                 # 13 tests: JS syntax, 8-lang i18n parity, budget math, dialogs, sanitizer, Android/iOS CI & brand
 npm run version:check    # Verifies package.json version & SemVer versionCode across all files
 npm run prepare:web      # Validates versions and builds www/ for Capacitor
 ```
@@ -147,6 +153,8 @@ Every CI run enforces `npm ci`, `npm test`, `npm run prepare:web`, `apksigner ve
 
 | Document | Purpose |
 |---|---|
+| [`docs/cervocraft-standard.md`](docs/cervocraft-standard.md) | Shared CervoCraft studio architecture, branding, SemVer, Android 16, iOS & CI/CD standard |
+| [`docs/walkthrough_master.md`](docs/walkthrough_master.md) | Master architecture walkthrough, 13-script load order & data safety contract |
 | [`docs/play-store/PLAY-CONSOLE-REHBERI.md`](docs/play-store/PLAY-CONSOLE-REHBERI.md) | 7-language Google Play Store listing copy, form answers, keystore & release steps |
 | [`docs/privacy-policy.html`](docs/privacy-policy.html) | Bilingual (TR / EN) Privacy Policy (`https://gulcuyow.github.io/NokoNotes/docs/privacy-policy.html`) |
 | [`AGENTS.md`](AGENTS.md) | Architecture rules, script load order, Clean Code & SOLID guidelines |

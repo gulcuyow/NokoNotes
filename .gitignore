@@ -2,11 +2,16 @@ node_modules/
 www/
 android/
 ios/
+ios-out/
+release-out/
 .DS_Store
 Thumbs.db
 *.jks
 *.keystore
 *.p12
+*.p8
+*.mobileprovision
+*.ipa
 keystore.properties
 .env
 .env.*

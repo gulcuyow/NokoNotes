@@ -51,7 +51,7 @@ jobs:
 
     steps:
       - name: Proje dosyalarini al
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Imzalama anahtarlarini kontrol et (ANDROID_KEYSTORE_*)
         id: sign
@@ -85,13 +85,13 @@ jobs:
           fi
 
       - name: Node.js 22 kur
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
 
       - name: Java 21 kur (Android 16 / API 36 icin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: "temurin"
           java-version: "21"
@@ -273,7 +273,7 @@ jobs:
           fi
 
       - name: APK dosyasini indirilebilir olarak yukle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NokoNotes-v${{ steps.meta.outputs.version }}-${{ steps.sign.outputs.variant }}-Android-APK
           path: release-out/NokoNotes-v${{ steps.meta.outputs.version }}-${{ steps.sign.outputs.variant }}.apk
@@ -281,7 +281,7 @@ jobs:
 
       - name: Google Play AAB dosyasini indirilebilir olarak yukle
         if: steps.sign.outputs.signed == 'true' && inputs.build_aab == true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NokoNotes-v${{ steps.meta.outputs.version }}-code${{ steps.meta.outputs.version_code }}-GooglePlay-AAB
           path: release-out/NokoNotes-v${{ steps.meta.outputs.version }}-code${{ steps.meta.outputs.version_code }}.aab
@@ -297,7 +297,7 @@ jobs:
 
     steps:
       - name: Derlenen paketleri indir
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-artifacts
           merge-multiple: true
