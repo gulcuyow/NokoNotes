@@ -1940,6 +1940,10 @@ button {
   line-height: 1;
 }
 
+.nav-add-list-btn[hidden] {
+  display: none !important;
+}
+
 .nav-home-btn:active,
 .nav-add-list-btn:active {
   transform: scale(0.94);

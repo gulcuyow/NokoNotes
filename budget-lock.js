@@ -101,6 +101,7 @@ function pinDenemeleriSifirla() {
 }
 
 function butceKilitliMi(settings) {
+  if (typeof isPlusSystemEnabled === "function" && !isPlusSystemEnabled()) return false;
   if (!settings || !settings.budgetLockEnabled || !settings.budgetPinHash) return false;
   return !budgetUnlockedThisSession;
 }

@@ -590,32 +590,33 @@ function altMenuyuCiz() {
       scrollWrap.appendChild(btn);
     });
 
-    // Sağ tuş: [+] Yeni Alışveriş Listesi ekle (Ücretsiz 3 liste; 4. ve sonrası NokoNotes Plus)
-    const addBtn = document.createElement("button");
-    addBtn.type = "button";
-    addBtn.className = "nav-add-list-btn";
-    addBtn.textContent = "+";
-    addBtn.title = t(lang, "shopping.addListTitle");
-    addBtn.setAttribute("aria-label", t(lang, "shopping.addListTitle"));
+    // Sağ tuş: [+] Yeni Alışveriş Listesi ekle (Ücretsiz 3 liste; v1.0.0 ücretsiz modda 3 liste doluyken hiç çizilmez)
     const plusSistemiAcik = typeof isPlusSystemEnabled !== "function" || isPlusSystemEnabled();
     const limitAsildi =
       typeof canAddMore === "function" &&
       !canAddMore("shoppingLists", state.data.shoppingLists.length);
-    if (limitAsildi && !plusSistemiAcik) {
-      addBtn.hidden = true;
-    }
-    addBtn.addEventListener("click", () => {
-      if (
-        typeof canAddMore === "function" &&
-        !canAddMore("shoppingLists", state.data.shoppingLists.length)
-      ) {
-        if (plusSistemiAcik) plusPenceresiniAc(null);
-        return;
-      }
-      listePenceresiniAc(null);
-    });
 
-    bottomNav.append(homeBtn, scrollWrap, addBtn);
+    if (plusSistemiAcik || !limitAsildi) {
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "nav-add-list-btn";
+      addBtn.textContent = "+";
+      addBtn.title = t(lang, "shopping.addListTitle");
+      addBtn.setAttribute("aria-label", t(lang, "shopping.addListTitle"));
+      addBtn.addEventListener("click", () => {
+        if (
+          typeof canAddMore === "function" &&
+          !canAddMore("shoppingLists", state.data.shoppingLists.length)
+        ) {
+          if (plusSistemiAcik) plusPenceresiniAc(null);
+          return;
+        }
+        listePenceresiniAc(null);
+      });
+      bottomNav.append(homeBtn, scrollWrap, addBtn);
+    } else {
+      bottomNav.append(homeBtn, scrollWrap);
+    }
     return;
   }
 
@@ -1510,10 +1511,10 @@ function profilEkraniniCiz() {
     themeGrid.appendChild(card);
   });
 
-  // Bütçe Kilidi ayar kartı (Plus kapalıysa v1.0 sade modda gizlenir; mevcut PIN varsa kullanıcı kapatabilsin diye görünür kalır)
-  const kilitKurulu = Boolean(settings.budgetLockEnabled && settings.budgetPinHash);
+  // Bütçe Kilidi ayar kartı (v1.0.0 ücretsiz modda tamamen uyku modunda gizlenir; v1.1.0'da Plus açılınca geri gelir)
+  const kilitKurulu = Boolean(plusSistemiAcik && settings.budgetLockEnabled && settings.budgetPinHash);
   if (budgetLockSettingsCard) {
-    budgetLockSettingsCard.hidden = !plusSistemiAcik && !kilitKurulu;
+    budgetLockSettingsCard.hidden = !plusSistemiAcik;
   }
   if (setupBudgetLockBtn) setupBudgetLockBtn.hidden = kilitKurulu || !plusSistemiAcik;
   if (changeBudgetPinBtn) changeBudgetPinBtn.hidden = !kilitKurulu;

@@ -441,11 +441,14 @@ function butceKilitDurumunuUygula() {
   const lockScreen = document.getElementById("budget-lock-screen");
   const unlockedWrap = document.getElementById("budget-unlocked-content");
   const lockNowBtn = document.getElementById("budget-lock-now-btn");
+  const plusSistemiAcik = typeof isPlusSystemEnabled !== "function" || isPlusSystemEnabled();
   const kilitKurulu = Boolean(
-    state.data.settings.budgetLockEnabled && state.data.settings.budgetPinHash
+    plusSistemiAcik && state.data.settings.budgetLockEnabled && state.data.settings.budgetPinHash
   );
   const kilitli =
-    typeof butceKilitliMi === "function" && butceKilitliMi(state.data.settings);
+    plusSistemiAcik &&
+    typeof butceKilitliMi === "function" &&
+    butceKilitliMi(state.data.settings);
 
   if (lockNowBtn) {
     lockNowBtn.hidden = !kilitKurulu;

@@ -34,7 +34,7 @@ Aşağıdaki maddeleri önem sırasına göre 3 gruba ayırdık (`M-01` – `M-1
 
 ### 🔴 Öncelik 1 — Telefonda Güvenle Kullanmak ve Google Play'e Çıkmadan Önce (`M-01` – `M-06`)
 
-- [ ] **`M-01` · Gizlilik politikasındaki taslak notunu temizle**  
+- [x] **`M-01` · Gizlilik politikasındaki taslak notunu temizle** *(v1.0.0'da `cervocraft@gmail.com` eklendi ve taslak uyarısı kaldırıldı)*  
   *Ne olur?* Gizlilik politikası sayfasının en altında *"yayın öncesi kendi iletişim e-postanızla güncelleyin"* notu hâlâ görünür durumda. Google Play'e yüklemeden önce oraya kendi destek e-postanı yazıp taslak uyarısını kaldırmak gerekiyor.
 
 - [x] **`M-02` · Test telefonunda güncellerken eski notların silinmemesini sağla** *(v2.2.0'da sabit mühür altyapısı kuruldu)*  

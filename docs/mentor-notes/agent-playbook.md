@@ -14,7 +14,7 @@ Bu dosya, [README.md](README.md) içindeki mentor önerilerinin teknik karşıl�
 
 | Kod | Öncelik | Başlık | Ana Dosyalar | Durum |
 | --- | --- | --- | --- | --- |
-| `M-01` | 🔴 Öncelik 1 | Gizlilik politikasındaki taslak e-posta notunu temizle | `docs/privacy-policy.html` | `[ ]` Açık |
+| `M-01` | 🔴 Öncelik 1 | Gizlilik politikasındaki taslak e-posta notunu temizle | `docs/privacy-policy.html` | `[x]` Tamamlandı |
 | `M-02` | 🔴 Öncelik 1 | CI debug APK için sabit keystore desteği (üstüne güncelleme) | `.github/workflows/build-android-apk.yml` | `[x]` Tamamlandı |
 | `M-03` | 🔴 Öncelik 1 | Android geri tuşu modal kapatma & bütçe geri dönüşü | `app.js`, `index.html` | `[x]` Tamamlandı |
 | `M-04` | 🔴 Öncelik 1 | Taksitli işlem silmede 3 seçenekli güvenli diyalog | `budget.js`, `app.js`, `index.html`, `i18n.js` | `[x]` Tamamlandı |
