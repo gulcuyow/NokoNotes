@@ -1,29 +1,88 @@
-name: NokoNotes Android APK Olustur
+name: NokoNotes Android Build (APK & AAB)
 
 on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Naked .apk (ve varsa .aab) dosyalarini dogrudan GitHub Releases'a yukle"
+        type: boolean
+        default: false
+      build_aab:
+        description: "Imzali Google Play .aab App Bundle da derle"
+        type: boolean
+        default: false
+      require_signing:
+        description: "4 ANDROID_KEYSTORE_* secret'ini zorunlu kil"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      publish_release:
+        type: boolean
+        default: false
+      build_aab:
+        type: boolean
+        default: false
+      require_signing:
+        type: boolean
+        default: false
   push:
     branches: [main, master]
     paths-ignore:
       - 'docs/**'
       - 'AGENTS.md'
       - '**.md'
-  workflow_dispatch:
-
-permissions:
-  contents: read
 
 concurrency:
   group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
-  build-android-apk:
+  build-android:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      variant: ${{ steps.sign.outputs.variant }}
+      has_aab: ${{ steps.sign.outputs.signed == 'true' && inputs.build_aab == true }}
 
     steps:
       - name: Proje dosyalarini al
         uses: actions/checkout@v4
+
+      - name: Imzalama anahtarlarini kontrol et (ANDROID_KEYSTORE_*)
+        id: sign
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILD_AAB: ${{ inputs.build_aab == true }}
+          REQUIRE_SIGNING: ${{ inputs.require_signing == true }}
+        run: |
+          set -euo pipefail
+          MISSING=""
+          [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] || MISSING="${MISSING} ANDROID_KEYSTORE_BASE64"
+          [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] || MISSING="${MISSING} ANDROID_KEYSTORE_PASSWORD"
+          [ -n "${ANDROID_KEY_ALIAS:-}" ] || MISSING="${MISSING} ANDROID_KEY_ALIAS"
+          [ -n "${ANDROID_KEY_PASSWORD:-}" ] || MISSING="${MISSING} ANDROID_KEY_PASSWORD"
+
+          if [ -z "${MISSING}" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "variant=release" >> "$GITHUB_OUTPUT"
+            echo "Tum release imzalama anahtarlari (4/4) mevcut."
+          elif [ "${BUILD_AAB}" = "true" ] || [ "${REQUIRE_SIGNING}" = "true" ]; then
+            echo "HATA: Google Play release/AAB derlemesi icin eksik GitHub Secrets:${MISSING}"
+            echo "Settings -> Secrets and variables -> Actions altina ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD ekleyin."
+            exit 1
+          else
+            echo "::warning::ANDROID_KEYSTORE_* secret'lari henuz tanimli degil (eksik:${MISSING}) — yedek test APK imzasi kullaniliyor."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "variant=debug" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Node.js 22 kur
         uses: actions/setup-node@v4
@@ -53,13 +112,22 @@ jobs:
       - name: Otomatik kalite ve tutarlilik testlerini calistir
         run: npm test
 
-      - name: Surum bilgisini oku
+      - name: Surum bilgisini oku ve tag tutarliligini dogrula
         id: meta
         run: |
+          set -euo pipefail
           APP_VERSION=$(node -e "process.stdout.write(String(require('./package.json').version))")
-          VERSION_CODE=$(node -e "process.stdout.write(String(require('./package.json').versionCode))")
+          VERSION_CODE=$(node -e "const { computeVersionCode } = require('./scripts/sync-version'); process.stdout.write(String(computeVersionCode(require('./package.json').version)))")
+          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            if [ "${TAG_VER}" != "${APP_VERSION}" ]; then
+              echo "HATA: Git etiketi (${GITHUB_REF_NAME}) package.json surumuyle (v${APP_VERSION}) eslesmiyor!"
+              exit 1
+            fi
+          fi
           echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "Derlenen surum: v${APP_VERSION} (versionCode ${VERSION_CODE})"
 
       - name: Web dosyalarini hazirla ve surumu dogrula
         run: npm run prepare:web
@@ -67,25 +135,93 @@ jobs:
       - name: Android projesini, ikonlari ve acilis ekranini hazirla
         run: bash scripts/setup-android-assets.sh
 
-      - name: Android 16 (API 36) ve guvenlik denetimini uygula
+      - name: Android 16 (API 36), surum ve manifest denetimini uygula
+        env:
+          CONFIGURE_RELEASE_SIGNING: ${{ steps.sign.outputs.signed }}
         run: npm run configure:android
 
       - name: Android SDK lisanslarini onayla
         run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
-      - name: NokoNotes APK dosyasini derle (Yayin modu - Play Protect Tara ve Yukle uyumlu)
-        working-directory: android
+      - name: Imzali Release APK (ve opsiyonel Google Play AAB) derle ve dogrula
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APP_VERSION: ${{ steps.meta.outputs.version }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          BUILD_AAB: ${{ inputs.build_aab == true }}
         run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          set -euo pipefail
+          KEYSTORE_FILE="${RUNNER_TEMP}/nokonotes-release.jks"
+          trap 'rm -f "${KEYSTORE_FILE}"' EXIT
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > "${KEYSTORE_FILE}"
+          export ANDROID_KEYSTORE_PATH="${KEYSTORE_FILE}"
 
-      - name: APK dosyasini paketle ve evrensel v1+v2+v3 imzasini dogrula
+          TASKS="assembleRelease"
+          if [ "${BUILD_AAB}" = "true" ]; then
+            TASKS="${TASKS} bundleRelease"
+          fi
+          (
+            cd android
+            chmod +x gradlew
+            ./gradlew ${TASKS} --no-daemon
+          )
+
+          mkdir -p release-out
+          APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "${APK_SRC}" ]; then
+            echo "HATA: Imzali Release APK cikisi bulunamadi!"
+            exit 1
+          fi
+          APK_OUT="release-out/NokoNotes-v${APP_VERSION}-release.apk"
+          cp "${APK_SRC}" "${APK_OUT}"
+
+          BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)
+          ls -lh "${APK_OUT}"
+          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --min-sdk-version 21 --print-certs "${APK_OUT}"
+          "${BUILD_TOOLS_DIR}/zipalign" -c 4 "${APK_OUT}" && echo "zipalign 4-byte: OK" || echo "zipalign bilgi: farkli hizalama"
+          BADGING=$("${BUILD_TOOLS_DIR}/aapt2" dump badging "${APK_OUT}")
+          printf '%s\n' "${BADGING}" | grep -v "^application-label-" || true
+          if printf '%s\n' "${BADGING}" | grep -qi "testOnly"; then
+            echo "HATA: APK icinde testOnly bayragi tespit edildi!"
+            exit 1
+          fi
+
+          if [ "${BUILD_AAB}" = "true" ]; then
+            AAB_SRC="android/app/build/outputs/bundle/release/app-release.aab"
+            if [ ! -f "${AAB_SRC}" ]; then
+              echo "HATA: Imzali AAB dosyasi olusturulamadi!"
+              exit 1
+            fi
+            AAB_OUT="release-out/NokoNotes-v${APP_VERSION}-code${VERSION_CODE}.aab"
+            cp "${AAB_SRC}" "${AAB_OUT}"
+            ls -lh "${AAB_OUT}"
+            VERIFY_OUT=$(jarsigner -verify -verbose -certs "${AAB_OUT}")
+            printf '%s\n' "${VERIFY_OUT}" | tail -n 25
+            if ! printf '%s\n' "${VERIFY_OUT}" | grep -qi "jar verified"; then
+              echo "HATA: AAB imza dogrulamasi basarisiz!"
+              exit 1
+            fi
+          fi
+
+      - name: Yedek Test APK derle ve imzala (ANDROID_KEYSTORE_* yokken)
+        if: steps.sign.outputs.signed != 'true'
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
           APP_VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-          APK_OUT="nokonotes-v${APP_VERSION}.apk"
+          (
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleRelease --no-daemon
+          )
+
+          mkdir -p release-out
+          APK_OUT="release-out/NokoNotes-v${APP_VERSION}-debug.apk"
           trap 'rm -f "${RUNNER_TEMP}/nokonotes-debug.keystore" nokonotes-aligned.apk "${APK_OUT}.idsig"' EXIT
           RAW_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           if [ ! -f "${RAW_APK}" ]; then
@@ -96,74 +232,96 @@ jobs:
             exit 1
           fi
           BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)
-          echo "Kullanilan build-tools: ${BUILD_TOOLS_DIR}"
-          echo "Kaynak APK: ${RAW_APK}"
 
-          # Not: Release (debuggable=false) APK sabit dijital muhurle v1+v2+v3 imzalanir;
-          # boylece Play Protect kapatmadan "Tara -> Yukle" akisi calisir ve veriler silinmeden guncellenir.
+          DEBUG_KS="${RUNNER_TEMP}/nokonotes-debug.keystore"
           if [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
-            echo "Sabit dijital muhur (DEBUG_KEYSTORE_BASE64) bulundu; guncelleme uyumlu v1+v2+v3 imza basiliyor..."
-            DEBUG_KS="${RUNNER_TEMP}/nokonotes-debug.keystore"
             printf '%s' "${DEBUG_KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > "${DEBUG_KS}"
             KEY_ALIAS=$(keytool -list -keystore "${DEBUG_KS}" -storepass android 2>/dev/null | grep -i "PrivateKeyEntry" | head -n 1 | cut -d',' -f1 | xargs || true)
-            if [ -z "${KEY_ALIAS}" ]; then
-              KEY_ALIAS="androiddebugkey"
-            fi
-            echo "Sabit muhur anahtar adi: ${KEY_ALIAS}"
-            "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 "${RAW_APK}" nokonotes-aligned.apk
-            "${BUILD_TOOLS_DIR}/apksigner" sign \
-              --ks "${DEBUG_KS}" \
-              --ks-key-alias "${KEY_ALIAS}" \
-              --ks-pass pass:android \
-              --key-pass pass:android \
-              --min-sdk-version 21 \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --v3-signing-enabled true \
-              --out "${APK_OUT}" \
-              nokonotes-aligned.apk
+            KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
           else
-            echo "UYARI: DEBUG_KEYSTORE_BASE64 secret tanimli degil; gecici muhurle imzalaniyor."
-            DEBUG_KS="${RUNNER_TEMP}/nokonotes-debug.keystore"
+            KEY_ALIAS="androiddebugkey"
             keytool -genkeypair -noprompt \
               -keystore "${DEBUG_KS}" \
               -storepass android \
-              -alias androiddebugkey \
+              -alias "${KEY_ALIAS}" \
               -keypass android \
               -keyalg RSA \
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=NokoNotes,O=NokoNotes,C=TR"
-            "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 "${RAW_APK}" nokonotes-aligned.apk
-            "${BUILD_TOOLS_DIR}/apksigner" sign \
-              --ks "${DEBUG_KS}" \
-              --ks-key-alias androiddebugkey \
-              --ks-pass pass:android \
-              --key-pass pass:android \
-              --min-sdk-version 21 \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --v3-signing-enabled true \
-              --out "${APK_OUT}" \
-              nokonotes-aligned.apk
           fi
+
+          "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 "${RAW_APK}" nokonotes-aligned.apk
+          "${BUILD_TOOLS_DIR}/apksigner" sign \
+            --ks "${DEBUG_KS}" \
+            --ks-key-alias "${KEY_ALIAS}" \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --min-sdk-version 21 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "${APK_OUT}" \
+            nokonotes-aligned.apk
 
           ls -lh "${APK_OUT}"
           "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --min-sdk-version 21 --print-certs "${APK_OUT}"
-          "${BUILD_TOOLS_DIR}/zipalign" -c 4 "${APK_OUT}" && echo "zipalign 4-byte: OK" || echo "zipalign bilgi: farkli hizalama"
-          APK_OUT="${APK_OUT}" python3 -c "import os, zipfile; z=zipfile.ZipFile(os.environ['APK_OUT']); print('DEX header:', repr(z.read('classes.dex')[:8])); print('Native .so:', [n for n in z.namelist() if n.endswith('.so')]); print('META-INF:', [n for n in z.namelist() if n.startswith('META-INF/')]); r=z.getinfo('resources.arsc'); print('resources.arsc compress_type:', r.compress_type, '(0=Stored OK)')"
           BADGING=$("${BUILD_TOOLS_DIR}/aapt2" dump badging "${APK_OUT}")
-          printf '%s\n' "${BADGING}" | grep -v "^application-label-" || true
           if printf '%s\n' "${BADGING}" | grep -qi "testOnly"; then
             echo "HATA: APK icinde testOnly bayragi tespit edildi!"
             exit 1
           fi
-          XMLTREE=$("${BUILD_TOOLS_DIR}/aapt2" dump xmltree "${APK_OUT}" --file AndroidManifest.xml)
-          printf '%s\n' "${XMLTREE}" | grep -E "E: (activity|service|receiver|provider|uses-sdk|uses-permission|uses-feature)|A: android:(name|exported|authorities|minSdkVersion|targetSdkVersion|testOnly)" || true
 
       - name: APK dosyasini indirilebilir olarak yukle
         uses: actions/upload-artifact@v4
         with:
-          name: nokonotes-v${{ steps.meta.outputs.version }}-apk
-          path: nokonotes-v${{ steps.meta.outputs.version }}.apk
+          name: NokoNotes-v${{ steps.meta.outputs.version }}-${{ steps.sign.outputs.variant }}-Android-APK
+          path: release-out/NokoNotes-v${{ steps.meta.outputs.version }}-${{ steps.sign.outputs.variant }}.apk
           retention-days: 30
+
+      - name: Google Play AAB dosyasini indirilebilir olarak yukle
+        if: steps.sign.outputs.signed == 'true' && inputs.build_aab == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: NokoNotes-v${{ steps.meta.outputs.version }}-code${{ steps.meta.outputs.version_code }}-GooglePlay-AAB
+          path: release-out/NokoNotes-v${{ steps.meta.outputs.version }}-code${{ steps.meta.outputs.version_code }}.aab
+          retention-days: 30
+
+  publish-github-release:
+    if: inputs.publish_release == true
+    needs: build-android
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Derlenen paketleri indir
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: APK ve AAB dosyalarini dogrudan GitHub Release olarak yayinla (zip yok)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ needs.build-android.outputs.version }}
+          VERSION_CODE: ${{ needs.build-android.outputs.version_code }}
+          VARIANT: ${{ needs.build-android.outputs.variant }}
+          HAS_AAB: ${{ needs.build-android.outputs.has_aab }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${APP_VERSION}"
+          fi
+          FILES=("release-artifacts/NokoNotes-v${APP_VERSION}-${VARIANT}.apk")
+          if [ "${HAS_AAB}" = "true" ]; then
+            FILES+=("release-artifacts/NokoNotes-v${APP_VERSION}-code${VERSION_CODE}.aab")
+          fi
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${FILES[@]}" --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${TAG}" "${FILES[@]}" --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --title "NokoNotes ${TAG}" --generate-notes
+          fi

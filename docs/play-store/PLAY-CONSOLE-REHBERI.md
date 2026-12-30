@@ -1,6 +1,6 @@
 # NokoNotes v1.0.0 — Google Play Mağaza Yayın Rehberi
 
-Bu klasör (`docs/play-store/`), **NokoNotes v1.0.0 (`versionCode: 10`)** sürümünü Google Play Console'a yüklemek için gereken **tüm 7 mağaza dilinin** görsellerini, kopyala-yapıştır açıklamalarını, form cevaplarını ve imzalı `.aab` derleme adımlarını tek yerde toplar.
+Bu klasör (`docs/play-store/`), **NokoNotes v1.0.0 (`versionCode: 10000`)** sürümünü Google Play Console'a yüklemek için gereken **tüm 7 mağaza dilinin** görsellerini, kopyala-yapıştır açıklamalarını, form cevaplarını ve imzalı `.aab` derleme adımlarını tek yerde toplar.
 
 > **Önerilen Yayın Stratejisi:**
 > - **1. Gün (Kapalı Test Başlangıcı):** Yalnızca **Türkçe (`tr-TR`)** ve **İngilizce (`en-US`)** mağaza sayfalarını yükleyip hızlıca yayına alın.
@@ -14,7 +14,7 @@ Bu klasör (`docs/play-store/`), **NokoNotes v1.0.0 (`versionCode: 10`)** sürü
 |---|---|
 | **Uygulama Adı** | `NokoNotes` |
 | **Paket Kimliği (Application ID)** | `com.nokonotes.app` |
-| **Sürüm** | `1.0.0` (`versionCode: 10`) |
+| **Sürüm** | `1.0.0` (`versionCode: 10000` — SemVer formülü: `major×10000 + minor×100 + patch`) |
 | **Kategori** | Üretkenlik (`Productivity`) |
 | **Destek / Geliştirici E-postası** | `cervocraft@gmail.com` |
 | **Gizlilik Politikası (Canlı URL)** | `https://gulcuyow.github.io/NokoNotes/docs/privacy-policy.html` |
@@ -64,7 +64,7 @@ NokoNotes; günlük hayatını sakin, sade ve göz yormayan bir düzenle planlam
 NELER YAPABİLİRSİN?
 
 • Yapılacaklar ve Mini Takvim
-  Günlük işlerini renkli etiketlerle ayır, öncelik sırasına göre sürükle-bırak ile düzenle. Takvimine tarihli notlar ekle; günlük, haftalık, aylık veya yıllık tekrarlar oluştur.
+  Günlük işlerini renkli etiketlerle ayır, öncelik sırasına göre sürükle-bırak ile düzenle. Takvimine tarihli görevler ekle ve bugünün işlerini tek ekranda kolayca takip et.
 
 • Akıllı Alışveriş Listeleri
   Market, kitap, kişisel bakım veya adını kendin belirlediğin 3 farklı liste tut. Ürünleri miktar ve birimle ekle, reyonlara göre otomatik grupla ve tek tıkla kopyala ya da paylaş.
@@ -102,7 +102,7 @@ NokoNotes is a calm, clutter-free personal notebook designed to organize your ev
 WHAT YOU CAN DO
 
 • To-Do List & Mini Calendar
-  Organize daily tasks with pastel color tags and drag-and-drop ordering. Add dated entries to your calendar with daily, weekly, monthly, or yearly repeats.
+  Organize daily tasks with pastel color tags and drag-and-drop ordering. Add dated tasks to your mini calendar and view today's schedule at a glance.
 
 • Smart Shopping Lists
   Keep up to 3 customizable lists (groceries, books, self-care, or your own names). Track quantities and units, auto-group items by aisle, and copy or share your list in one tap.
@@ -140,7 +140,7 @@ NokoNotes ist dein ruhiges, übersichtliches Notizbuch für den Alltag — kompl
 WAS DU TUN KANNST
 
 • Aufgaben & Mini-Kalender
-  Sortiere tägliche Aufgaben mit Pastell-Farben und ordne sie per Drag-and-drop nach Priorität. Füge Termine mit täglichen, wöchentlichen, monatlichen oder jährlichen Wiederholungen hinzu.
+  Sortiere tägliche Aufgaben mit Pastell-Farben und ordne sie per Drag-and-drop nach Priorität. Füge datierte Aufgaben im Mini-Kalender hinzu und behalte den heutigen Tag auf einen Blick im Auge.
 
 • Smarte Einkaufslisten
   Führe bis zu 3 anpassbare Listen (Einkauf, Bücher, Pflege oder eigene Namen). Erfasse Mengen und Einheiten, gruppiere Artikel automatisch nach Abteilung und teile deine Liste mit einem Tipp.
@@ -178,7 +178,7 @@ NokoNotes est un carnet personnel calme et épuré conçu pour organiser votre q
 CE QUE VOUS POUVEZ FAIRE
 
 • Tâches et Mini-Calendrier
-  Classez vos tâches avec des couleurs pastel et réorganisez-les par glisser-déposer. Ajoutez des événements quotidiens, hebdomadaires, mensuels ou annuels.
+  Classez vos tâches avec des couleurs pastel et réorganisez-les par glisser-déposer. Ajoutez des tâches datées dans le mini-calendrier et consultez votre journée en un coup d'œil.
 
 • Listes de courses intelligentes
   Créez jusqu'à 3 listes personnalisables (courses, livres, soins ou vos propres titres). Ajoutez quantités et unités, regroupez automatiquement par rayon et copiez ou partagez en un geste.
@@ -216,7 +216,7 @@ NokoNotes es un cuaderno personal sereno y sencillo pensado para organizar tu d�
 QUÉ PUEDES HACER
 
 • Tareas y Mini Calendario
-  Organiza tus tareas con etiquetas de color pastel y ordénalas arrastrando y soltando. Añade apuntes al calendario con repeticiones diarias, semanales, mensuales o anuales.
+  Organiza tus tareas con etiquetas de color pastel y ordénalas arrastrando y soltando. Añade tareas con fecha en tu mini calendario y consulta tus pendientes de hoy de un vistazo.
 
 • Listas de compra inteligentes
   Mantén hasta 3 listas personalizables (supermercado, libros, cuidado personal o tus propios nombres). Añade cantidades y unidades, agrupa automáticamente por pasillo y comparte con un toque.
@@ -254,7 +254,7 @@ NokoNotes è un taccuino personale calmo e ordinato pensato per organizzare la t
 COSA PUOI FARE
 
 • Attività e Mini Calendario
-  Organizza gli impegni con colori pastello e riordinali trascinandoli. Aggiungi promemoria nel calendario con ripetizioni giornaliere, settimanali, mensili o annuali.
+  Organizza gli impegni con colori pastello e riordinali trascinandoli. Aggiungi attività con data nel mini calendario e controlla gli impegni di oggi a colpo d'occhio.
 
 • Liste della spesa intelligenti
   Gestisci fino a 3 liste personalizzabili (spesa, libri, cura personale o i tuoi titoli). Inserisci quantità e unità, raggruppa automaticamente per reparto e condividi con un tocco.
@@ -292,7 +292,7 @@ NokoNotesは、毎日の予定やメモを静かに心地よく整理できる�
 主な機能
 
 • タスクとミニカレンダー
-  毎日のやることをパステルカラーで色分けし、ドラッグ＆ドロップで優先順に並べ替え。毎日・毎週・毎月・毎年の繰り返し予定もカレンダーに登録できます。
+  毎日のやることをパステルカラーで色分けし、ドラッグ＆ドロップで優先順に並べ替え。ミニカレンダーに日付付きの予定を登録し、今日のタスクを一目で確認できます。
 
 • スマート買い物リスト
   食料品・本・日用品など、名前を自由に変えられる3つのリストを管理。数量や単位を記録でき、売り場ごとの自動グループ化やワンタップ共有に対応しています。
@@ -354,45 +354,46 @@ GitHub deposunda Google Play imzalı `.aab` derleyen hazır workflow zaten mevcu
 
 ```bash
 keytool -genkeypair -v \
-  -keystore nokonotes-upload.jks \
+  -keystore nokonotes-release.jks \
   -keyalg RSA -keysize 2048 -validity 10000 \
-  -alias nokonotes-upload
+  -alias nokonotes
 ```
 
 Oluşturulan dosyayı tek satır Base64'e çevirin:
 
 ```bash
 # Linux:
-base64 -w 0 nokonotes-upload.jks > keystore.b64
+base64 -w 0 nokonotes-release.jks > keystore.b64
 # macOS:
-base64 -i nokonotes-upload.jks | tr -d '\n' > keystore.b64
+base64 -i nokonotes-release.jks | tr -d '\n' > keystore.b64
 ```
 
-*(Windows PowerShell ile: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("nokonotes-upload.jks")) | Set-Clipboard`)*
+*(Windows PowerShell ile: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("nokonotes-release.jks")) | Set-Clipboard`)*
 
-### Adım 2 — GitHub Repository Secrets Ekle (4 Adet)
+### Adım 2 — GitHub Repository Secrets Ekle (4 Adet — Line Dry ile Ortak Standart)
 
 GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**:
 
 | Secret Adı | Değer |
 |---|---|
-| `KEYSTORE_BASE64` | `nokonotes-upload.jks` dosyasının tek satır Base64 metni |
-| `KEYSTORE_PASSWORD` | Keystore oluştururken verilen depo şifresi |
-| `KEY_ALIAS` | `nokonotes-upload` |
-| `KEY_PASSWORD` | Key oluştururken verilen anahtar şifresi |
+| `ANDROID_KEYSTORE_BASE64` | `nokonotes-release.jks` dosyasının tek satır Base64 metni |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore oluştururken verilen depo şifresi |
+| `ANDROID_KEY_ALIAS` | `nokonotes` |
+| `ANDROID_KEY_PASSWORD` | Key oluştururken verilen anahtar şifresi |
 
-### Adım 3 — İmzalı `.aab` Dosyasını Üret ve İndir
+### Adım 3 — İmzalı `.apk` ve `.aab` Dosyalarını Üret ve İndir
 
-1. GitHub → **Actions** sekmesine girin.
-2. Sol menüden **`NokoNotes Google Play Release AAB Olustur`** iş akışını seçin.
-3. **Run workflow** → Branch: `main` → **Run workflow** butonuna basın.
-4. İşlem yeşile döndüğünde **Artifacts** bölümünden **`nokonotes-v1.0.0-code10-aab`** paketini indirin (içindeki dosya: `nokonotes-v1.0.0-code10.aab`).
+İki yoldan biriyle tetikleyebilirsiniz:
+- **Yol A — Git etiketi (önerilen, Line Dry ile aynı):** `git tag v1.0.0 && git push origin v1.0.0` → otomatik olarak hem imzalı `.apk` hem imzalı `.aab` derlenir ve **GitHub Releases** sayfasına zip olmadan doğrudan yüklenir.
+- **Yol B — Manuel:** GitHub → **Actions** → **`NokoNotes Google Play Release AAB Olustur`** → **Run workflow** (`main`).
+
+İşlem yeşile döndüğünde **GitHub Releases** veya **Artifacts** bölümünden **`NokoNotes-v1.0.0-code10000-GooglePlay-AAB`** paketini indirin (içindeki dosya: `NokoNotes-v1.0.0-code10000.aab`).
 
 ### Adım 4 — Google Play Console'a Yükle
 
 1. Play Console → **Test Etme → Kapalı Test (Closed testing)** → **Yeni sürüm oluştur**.
 2. **Play Uygulama İmzalama (Play App Signing)** seçeneğini açık bırakın.
-3. `nokonotes-v1.0.0-code10.aab` dosyasını sürükleyip bırakın.
+3. `NokoNotes-v1.0.0-code10000.aab` dosyasını sürükleyip bırakın.
 4. Sürüm notu (`tr-TR`):
    ```text
    NokoNotes ilk sürümü yayında! Yapılacaklar, mini takvim, akıllı alışveriş listeleri, pastel notlar, bütçe takibi ve 7 göz yormayan tema ile tamamen çevrimdışı ve reklamsız kişisel defterin hazır.
@@ -410,5 +411,5 @@ GitHub repo → **Settings → Secrets and variables → Actions → New reposit
 - [ ] **1. Gün:** Türkçe (`tr/`) + İngilizce (`en/`) mağaza sayfalarını doldurup Kapalı Test'i başlat.
 - [ ] **15–16 Android kullanıcısının Gmail adresini** test listesine ekle ve resmi Google Play katılım linkini paylaş.
 - [ ] Testçiler uygulamayı indirip **14 gün silmeden** ara sıra açsın.
-- [ ] *(İsteğe bağlı)* 7. gün civarında ufak bir iyileştirmeyle `v1.0.1` (`versionCode: 11`) güncellemesi çık.
+- [ ] *(İsteğe bağlı)* 7. gün civarında ufak bir iyileştirmeyle `v1.0.1` (`versionCode: 10001`) güncellemesi çık (`package.json` `version: "1.0.1"` → `npm run version:sync` → `git tag v1.0.1`).
 - [ ] **15. Gün:** Üretime erişim başvurusunu gönder ve hazır bekleyen `de/`, `fr/`, `es/`, `it/`, `ja/` klasörlerindeki görseller ile yukarıdaki metinleri Play Console'a ekle!

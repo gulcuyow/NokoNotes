@@ -82,13 +82,19 @@ test("Tüm kök ve script JS dosyaları sözdizimi açısından geçerli ve prep
   }
 });
 
-// 2. Sürüm senkronizasyonu (M-12)
+// 2. Sürüm senkronizasyonu ve Line Dry SemVer versionCode formülü (M-12)
 test("Sürüm numarası package.json, app.js, sw.js, index.html ve sync-version arasında tutarlı", () => {
-  const { syncVersions } = require("../scripts/sync-version");
+  const { computeVersionCode, syncVersions } = require("../scripts/sync-version");
+  assert.equal(computeVersionCode("1.0.0"), 10000);
+  assert.equal(computeVersionCode("1.0.1"), 10001);
+  assert.equal(computeVersionCode("1.1.0"), 10100);
+  assert.equal(computeVersionCode("2.4.3"), 20403);
+
   const pkg = JSON.parse(readRoot("package.json"));
   const res = syncVersions({ checkOnly: true, silent: true });
   assert.equal(res.version, pkg.version);
   assert.equal(res.versionCode, pkg.versionCode);
+  assert.equal(pkg.versionCode, computeVersionCode(pkg.version));
 });
 
 // 3. 8 dil i18n eşitliği ve HTML anahtar kontrolü
@@ -435,7 +441,7 @@ test("veriyiNormalizeEt ve butceVerisiniDogrula bozuk veriyi NaN üretmeden temi
   assert.equal(saklanan.todos.length, 2);
 });
 
-// 11. CI/CD güvenlik, paket kilidi ve ortak asset scripti kuralları (M-06, M-11, M-13)
+// 11. CI/CD güvenlik, paket kilidi, ortak workflow_call ve Line Dry imzalama sözleşmesi (M-06, M-11, M-13)
 test("CI workflow dosyalari, package-lock.json ve setup-android-assets.sh guvenlik kurallarina uyar", () => {
   const pkg = JSON.parse(readRoot("package.json"));
   const lockRaw = readRoot("package-lock.json");
@@ -450,28 +456,40 @@ test("CI workflow dosyalari, package-lock.json ve setup-android-assets.sh guvenl
   const apkYml = readRoot(".github/workflows/build-android-apk.yml");
   const relYml = readRoot(".github/workflows/build-android-release.yml");
 
-  for (const [name, yml] of [["apk", apkYml], ["release", relYml]]) {
-    assert.ok(yml.includes("permissions:\n  contents: read") || yml.includes("permissions:\r\n  contents: read"), `${name}: contents: read izni eksik`);
-    assert.ok(yml.includes("timeout-minutes:"), `${name}: timeout-minutes eksik`);
-    assert.ok(yml.includes("npm ci"), `${name}: npm ci kullanilmali`);
-    assert.equal(yml.includes("npm install"), false, `${name}: npm install yerine npm ci kullanilmali`);
-    assert.ok(yml.includes("npm test"), `${name}: derleme oncesi npm test eksik`);
-    assert.ok(yml.includes("bash scripts/setup-android-assets.sh"), `${name}: ortak setup-android-assets.sh eksik`);
+  // Ana motor (build-android-apk.yml) güvenlik, DRY ve kalite kapısı kuralları
+  assert.match(apkYml, /build-android:[\s\S]*?permissions:\r?\n\s+contents: read/, "build-android job contents: read iznine sahip olmali");
+  assert.ok(apkYml.includes("timeout-minutes:"), "apk workflow timeout-minutes eksik");
+  assert.ok(apkYml.includes("workflow_call:"), "apk workflow yeniden kullanilabilir workflow_call desteklemeli");
+  assert.ok(apkYml.includes("npm ci"), "apk workflow npm ci kullanmali");
+  assert.equal(apkYml.includes("npm install"), false, "apk workflow npm install yerine npm ci kullanmali");
+  assert.ok(apkYml.includes("npm test"), "apk workflow derleme oncesi npm test eksik");
+  assert.ok(apkYml.includes("bash scripts/setup-android-assets.sh"), "apk workflow ortak setup-android-assets.sh eksik");
+  assert.ok(apkYml.includes("paths-ignore:"), "apk workflow paths-ignore eksik");
+  assert.ok(apkYml.includes("cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}"), "apk workflow tag-korumali concurrency eksik");
+  assert.ok(apkYml.includes("trap 'rm -f"), "apk workflow keystore trap temizligi eksik");
+  assert.ok(apkYml.includes("jarsigner -verify"), "apk workflow jarsigner imza dogrulamasi eksik");
 
-    // Hiçbir secret satırı doğrudan shell komutuna gömülmemeli (yalnızca env: ataması olmalı)
+  for (const key of [
+    "ANDROID_KEYSTORE_BASE64",
+    "ANDROID_KEYSTORE_PASSWORD",
+    "ANDROID_KEY_ALIAS",
+    "ANDROID_KEY_PASSWORD",
+  ]) {
+    assert.ok(apkYml.includes(`\${${key}:-}`), `apk workflow ${key} kontrolu eksik`);
+  }
+
+  // İnce çağırıcı (build-android-release.yml) Line Dry modelinde tek kaynagi cagirmali
+  assert.ok(relYml.includes("uses: ./.github/workflows/build-android-apk.yml"), "release workflow ana workflow'u cagirmali");
+  assert.ok(relYml.includes("build_aab: true"), "release workflow build_aab: true gecmeli");
+  assert.ok(relYml.includes("require_signing: true"), "release workflow require_signing: true gecmeli");
+  assert.ok(relYml.includes("tags:"), "release workflow v* tag tetikleyicisi icermeli");
+  assert.ok(relYml.includes("secrets: inherit"), "release workflow secrets: inherit icermeli");
+
+  // Hiçbir workflow'da secret satırı doğrudan shell komutuna gömülmemeli (yalnızca env: ataması olmalı)
+  for (const [name, yml] of [["apk", apkYml], ["release", relYml]]) {
     const secretLines = yml.split(/\r?\n/).filter((line) => line.includes("${{ secrets."));
-    assert.ok(secretLines.length > 0);
     for (const line of secretLines) {
       assert.match(line, /^\s+[A-Z0-9_]+:\s*\$\{\{\s*secrets\.[A-Z0-9_]+\s*\}\}\s*$/, `${name}: secret dogrudan run satirina gomulemez -> ${line}`);
     }
   }
-
-  assert.ok(apkYml.includes("paths-ignore:"), "apk workflow paths-ignore eksik");
-  assert.ok(apkYml.includes("cancel-in-progress: true"), "apk workflow concurrency eksik");
-
-  for (const key of ["KEYSTORE_BASE64", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"]) {
-    assert.ok(relYml.includes(`"${key}"`) || relYml.includes(`\${${key}:-}`), `release workflow ${key} kontrolu eksik`);
-  }
-  assert.ok(relYml.includes("trap 'rm -f"), "release workflow keystore trap temizligi eksik");
-  assert.ok(relYml.includes("jarsigner -verify"), "release workflow jarsigner imza dogrulamasi eksik");
 });

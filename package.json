@@ -1,7 +1,7 @@
 {
   "name": "nokonotes",
   "version": "1.0.0",
-  "versionCode": 10,
+  "versionCode": 10000,
   "description": "Sade, reklamsız ve çevrimdışı not defteri, akıllı alışveriş listesi, mini takvim ve kişisel bütçe defteri",
   "private": true,
   "scripts": {

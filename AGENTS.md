@@ -83,8 +83,9 @@ Kod tabanı büyüdükçe yeni özellik (veya Plus özelliği) eklerken eski ça
 - Yıkıcı işlemlerde (ör. taksit silme) kullanıcıya her zaman güvenli bir **"Vazgeç / Hiçbirini Silme"** seçeneği bırakılmalıdır.
 
 ### D. Sürüm Güncelleme & CI/CD Kuralları
-- Sürüm yükseltilirken yalnızca `package.json` (`version`, `versionCode`) güncellenir ve `npm run version:sync` çalıştırılır (`app.js`, `sw.js`, `index.html`, `scripts/configure-android-release.js` otomatik eşitlenir; `npm run prepare:web` ve `npm test` kaymaları anında yakalar).
-- GitHub Actions workflow'larında secret değerleri asla doğrudan `run:` satırına `${{ secrets.* }}` olarak gömülmez, `env:` üzerinden okunur; en az yetki (`permissions: contents: read`) ve `timeout-minutes` tanımlanır; çıktı AAB/APK mutlaka imza doğrulamasından geçirilir.
+- Sürüm yükseltilirken yalnızca `package.json` içindeki `version` (`X.Y.Z`) güncellenir ve `npm run version:sync` çalıştırılır (`versionCode` deterministik `major×10000 + minor×100 + patch` formülüyle otomatik hesaplanır; `package.json`, `package-lock.json`, `app.js`, `sw.js`, `index.html`, `scripts/configure-android-release.js` tek komutta eşitlenir; `npm run prepare:web` ve `npm test` kaymaları anında yakalar).
+- Release imzalama secret'ları standart 4'lüdür (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) ve `v*` tag push'unda veya manuel `build-android-release.yml` tetiklemesinde tek merkezi `build-android-apk.yml` üzerinden imzalı `.apk` + `.aab` üretilip doğrulanır.
+- GitHub Actions workflow'larında secret değerleri asla doğrudan `run:` satırına `${{ secrets.* }}` olarak gömülmez, `env:` üzerinden okunur; derleme işi `permissions: contents: read` ve `timeout-minutes` ile çalışır; çıktı APK/AAB mutlaka imza doğrulamasından geçirilir.
 
 ### E. Değişiklik Sonrası Doğrulama
 - Her mantıksal değişiklikten sonra `npm test` ve `npm run version:check` çalıştırılmalıdır (tüm JS sözdizimi, 8 dil `i18n` eşitliği, sürüm senkronu, bütçe/dialog/depolama ve CI güvenlik testlerini < 1 sn içinde doğrular).

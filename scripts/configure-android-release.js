@@ -1,12 +1,13 @@
 const fs = require('fs');
 const path = require('path');
+const { computeVersionCode } = require('./sync-version');
 
 const ROOT = path.resolve(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const versionName = pkg.version || '1.0.0';
-const versionCode = Number(pkg.versionCode) || 10;
+const versionCode = Math.max(computeVersionCode(versionName), Number(pkg.versionCode) || 0);
 const shouldConfigureReleaseSigning =
-  Boolean(process.env.KEYSTORE_PATH) || process.env.CONFIGURE_RELEASE_SIGNING === 'true';
+  Boolean(process.env.ANDROID_KEYSTORE_PATH) || process.env.CONFIGURE_RELEASE_SIGNING === 'true';
 
 const androidDir = path.join(ROOT, 'android');
 if (!fs.existsSync(androidDir)) {
@@ -46,12 +47,12 @@ if (fs.existsSync(appGradlePath)) {
     const releaseSigningPart = shouldConfigureReleaseSigning
       ? `
         release {
-            def ksPath = System.getenv("KEYSTORE_PATH")
+            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
             if (ksPath) {
                 storeFile file(ksPath)
-                storePassword System.getenv("KEYSTORE_PASSWORD")
-                keyAlias System.getenv("KEY_ALIAS")
-                keyPassword System.getenv("KEY_PASSWORD")
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
@@ -73,7 +74,7 @@ if (fs.existsSync(appGradlePath)) {
     if (shouldConfigureReleaseSigning) {
       gradle = gradle.replace(
         /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
-        `$1\n            if (System.getenv("KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }`
+        `$1\n            if (System.getenv("ANDROID_KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }`
       );
     }
   }
