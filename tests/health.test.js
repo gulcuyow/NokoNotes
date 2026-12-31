@@ -499,8 +499,8 @@ test("CI workflow dosyalari, package-lock.json ve setup-android-assets.sh guvenl
 // 12. CervoCraft stüdyo marka kiti ve com.cervocraft.nokonotes paket kimliği bütünlüğü
 test("CervoCraft marka varliklari, brand.js, paket kimligi ve gizlilik sayfasi tutarlidir", () => {
   const ctx = loadScripts(["brand.js"]);
-  const { CERVOCRAFT_BRAND, CERVOCRAFT_PALETTE, CERVOCRAFT_ASSETS } = vm.runInContext(
-    "({ CERVOCRAFT_BRAND, CERVOCRAFT_PALETTE, CERVOCRAFT_ASSETS })",
+  const { CERVOCRAFT_BRAND, CERVOCRAFT_PALETTE, CERVOCRAFT_ASSETS, buildSupportMailto } = vm.runInContext(
+    "({ CERVOCRAFT_BRAND, CERVOCRAFT_PALETTE, CERVOCRAFT_ASSETS, buildSupportMailto })",
     ctx
   );
   assert.equal(CERVOCRAFT_BRAND.name, "CervoCraft");
@@ -508,6 +508,41 @@ test("CervoCraft marka varliklari, brand.js, paket kimligi ve gizlilik sayfasi t
   assert.equal(CERVOCRAFT_BRAND.email, "cervocraft@gmail.com");
   assert.equal(CERVOCRAFT_PALETTE.deepForest, "#1E352F");
   assert.equal(CERVOCRAFT_PALETTE.warmTerracotta, "#C86B45");
+
+  const trSupport = buildSupportMailto({
+    appName: "NokoNotes",
+    version: "1.0.0",
+    language: "tr",
+    platform: "android",
+    screen: "393x851",
+  });
+  assert.ok(trSupport.startsWith("mailto:cervocraft@gmail.com?subject="));
+  assert.equal(trSupport.includes("+"), false, "mailto: bosluklari %20 olarak kodlanmali (+ degil)");
+  assert.ok(decodeURIComponent(trSupport).includes("[NokoNotes v1.0.0] Feedback / Bug"));
+  assert.ok(decodeURIComponent(trSupport).includes("Merhaba CervoCraft"));
+  assert.ok(decodeURIComponent(trSupport).includes("Platform: android"));
+  assert.ok(decodeURIComponent(trSupport).includes("Screen: 393x851"));
+
+  for (const [langCode, expectedGreeting] of [
+    ["tr", "Merhaba CervoCraft"],
+    ["en", "Hi CervoCraft"],
+    ["en-GB", "Hi CervoCraft"],
+    ["de", "Hallo CervoCraft"],
+    ["fr", "Bonjour CervoCraft"],
+    ["es", "Hola CervoCraft"],
+    ["it", "Ciao CervoCraft"],
+    ["ja", "CervoCraft様"],
+    ["ko", "Hi CervoCraft"],
+  ]) {
+    const href = buildSupportMailto({ appName: "NokoNotes", version: "1.0.0", language: langCode });
+    assert.ok(
+      decodeURIComponent(href).includes(expectedGreeting),
+      `${langCode} icin destek e-posta selamlamasi beklenir: ${expectedGreeting}`
+    );
+  }
+
+  const appJs = readRoot("app.js");
+  assert.ok(appJs.includes("buildSupportMailto("), "app.js destek e-postasi icin buildSupportMailto kullanmali");
 
   const prepareWeb = readRoot("scripts/prepare-web.js");
   const swJs = readRoot("sw.js");

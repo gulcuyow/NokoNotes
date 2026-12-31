@@ -358,6 +358,24 @@ function diliUygula(zorla = false) {
   if (appVersionFooter) {
     appVersionFooter.textContent = `${APP_BRAND_NAME} · v${APP_VERSION}`;
   }
+  const studioEmailLink = document.querySelector(".studio-colophon-email");
+  if (studioEmailLink && typeof buildSupportMailto === "function") {
+    const platform =
+      window.Capacitor && typeof window.Capacitor.getPlatform === "function"
+        ? window.Capacitor.getPlatform()
+        : "web";
+    const screen =
+      typeof window !== "undefined" && window.innerWidth
+        ? `${window.innerWidth}x${window.innerHeight}`
+        : "";
+    studioEmailLink.href = buildSupportMailto({
+      appName: APP_BRAND_NAME,
+      version: APP_VERSION,
+      language: lang,
+      platform,
+      screen,
+    });
+  }
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = t(lang, el.dataset.i18n);
